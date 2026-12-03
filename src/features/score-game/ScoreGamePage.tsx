@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { ChangeEvent } from "react";
 import type { Player } from "../../types/player";
 import type { ScoreGameMatch, ScoreRound } from "../../types/scoreGame";
 import {
@@ -90,6 +89,49 @@ function PlayerSelector({
                     <span>{player.name}</span>
                 </label>
             ))}
+        </div>
+    );
+}
+
+function ScoreStepper({
+    match,
+    round,
+    roundIndex,
+    player,
+    value,
+    onChange,
+}: {
+    match: ScoreGameMatch;
+    round: ScoreRound;
+    roundIndex: number;
+    player: Player;
+    value: number | null;
+    onChange: ScoreInputChange;
+}) {
+    const inputId = `score-${match.id}-${round.id}-${player.id}`;
+
+    return (
+        <div className="score-stepper">
+            <button
+                type="button"
+                aria-label={`Resta un punt a ${player.name}, ronda ${roundIndex + 1}`}
+                title="Resta un punt"
+                onClick={() => onChange(round.id, player.id, String(value === null ? -1 : value - 1))}
+            >−</button>
+            <input
+                id={inputId}
+                className="score-input score-stepper-input"
+                type="number"
+                aria-label={`Punts de ${player.name}, ronda ${roundIndex + 1}`}
+                readOnly
+                value={value ?? ""}
+            />
+            <button
+                type="button"
+                aria-label={`Afegeix un punt a ${player.name}, ronda ${roundIndex + 1}`}
+                title="Afegeix un punt"
+                onClick={() => onChange(round.id, player.id, String(value === null ? 1 : value + 1))}
+            >+</button>
         </div>
     );
 }
@@ -205,45 +247,45 @@ function RoundScoreTable({
         .filter((player): player is Player => player !== undefined);
     const totals = getMatchTotals(match);
 
-    if (scoreMode === "skull-king") {
-        return (
-            <div className="round-table-wrap skull-king-table-wrap">
-                <table className="round-table skull-king-table">
-                    <thead>
-                        <tr>
-                            <th className="skull-king-player-heading" scope="col">Jugador</th>
+    return (
+        <div className="round-table-wrap player-round-table-wrap">
+            <table className={`round-table player-round-table${scoreMode === "skull-king" ? " skull-king-table" : ""}`}>
+                <thead>
+                    <tr>
+                        <th className="player-round-name-heading" scope="col">Jugador</th>
+                        {match.rounds.map((round, roundIndex) => (
+                            <th key={round.id} scope="col">
+                                <span className="player-round-round-heading">
+                                    <span>R{roundIndex + 1}</span>
+                                    <button
+                                        className="round-delete-button"
+                                        type="button"
+                                        aria-label={`Elimina la ronda ${roundIndex + 1}`}
+                                        title={`Elimina la ronda ${roundIndex + 1}`}
+                                        onClick={() => onDeleteRound(round.id, roundIndex + 1)}
+                                    >
+                                        <svg aria-hidden="true" viewBox="0 0 24 24">
+                                            <path d="M3 6h18M8 6V4h8v2m3 0-.9 14H5.9L5 6m4 4v6m6-6v6" />
+                                        </svg>
+                                    </button>
+                                </span>
+                            </th>
+                        ))}
+                        <th className="player-round-total-heading" scope="col">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {matchPlayers.map((player) => (
+                        <tr key={player.id}>
+                            <th className="player-round-name-cell" scope="row">
+                                <span className="player-round-player">
+                                    <img src={player.avatar} alt="" />
+                                    <span>{player.name}</span>
+                                </span>
+                            </th>
                             {match.rounds.map((round, roundIndex) => (
-                                <th key={round.id} scope="col">
-                                    <span className="skull-king-round-heading">
-                                        <span>R{roundIndex + 1}</span>
-                                        <button
-                                            className="round-delete-button"
-                                            type="button"
-                                            aria-label={`Elimina la ronda ${roundIndex + 1}`}
-                                            title={`Elimina la ronda ${roundIndex + 1}`}
-                                            onClick={() => onDeleteRound(round.id, roundIndex + 1)}
-                                        >
-                                            <svg aria-hidden="true" viewBox="0 0 24 24">
-                                                <path d="M3 6h18M8 6V4h8v2m3 0-.9 14H5.9L5 6m4 4v6m6-6v6" />
-                                            </svg>
-                                        </button>
-                                    </span>
-                                </th>
-                            ))}
-                            <th className="skull-king-total-heading" scope="col">Total</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {matchPlayers.map((player) => (
-                            <tr key={player.id}>
-                                <th className="skull-king-player-cell" scope="row">
-                                    <span className="skull-king-player">
-                                        <img src={player.avatar} alt="" />
-                                        <span>{player.name}</span>
-                                    </span>
-                                </th>
-                                {match.rounds.map((round, roundIndex) => (
-                                    <td key={round.id}>
+                                <td key={round.id}>
+                                    {scoreMode === "skull-king" ? (
                                         <SkullKingScoreInputs
                                             match={match}
                                             round={round}
@@ -251,89 +293,31 @@ function RoundScoreTable({
                                             player={player}
                                             onChange={onScoreChange}
                                         />
-                                    </td>
-                                ))}
-                                <td className="skull-king-player-total">{totals[player.id] ?? 0}</td>
-                            </tr>
-                        ))}
-                        <tr className="skull-king-leaders-row">
-                            <th scope="row">Més punts</th>
-                            {match.rounds.map((round) => (
-                                <td key={round.id}>
-                                    {getRoundPointLeaders(round, match.playerIds, players)
-                                        .map((player) => player.name)
-                                        .join(" · ") || "—"}
-                                </td>
-                            ))}
-                            <td>—</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        );
-    }
-
-    return (
-        <div className="round-table-wrap">
-            <table className="round-table">
-                <thead>
-                    <tr>
-                        <th>Ronda</th>
-                        {matchPlayers.map((player) => (
-                            <th key={player.id}>
-                                <span className="player-column-heading">
-                                    <img src={player.avatar} alt="" />
-                                    <span>{player.name}</span>
-                                </span>
-                            </th>
-                        ))}
-                        <th>{scoreMode === "skull-king" ? "Més punts" : "Guanyador"}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {match.rounds.map((round, roundIndex) => (
-                        <tr key={round.id}>
-                            <th className="round-number-cell" scope="row">
-                                <span>{roundIndex + 1}</span>
-                                <button
-                                    className="round-delete-button"
-                                    type="button"
-                                    aria-label={`Elimina la ronda ${roundIndex + 1}`}
-                                    title={`Elimina la ronda ${roundIndex + 1}`}
-                                    onClick={() => onDeleteRound(round.id, roundIndex + 1)}
-                                >
-                                    <svg aria-hidden="true" viewBox="0 0 24 24">
-                                        <path d="M3 6h18M8 6V4h8v2m3 0-.9 14H5.9L5 6m4 4v6m6-6v6" />
-                                    </svg>
-                                </button>
-                            </th>
-                            {matchPlayers.map((player) => (
-                                <td key={player.id}>
-                                    <>
-                                        <label className="visually-hidden" htmlFor={`score-${match.id}-${round.id}-${player.id}`}>
-                                            Punts de {player.name}, ronda {roundIndex + 1}
-                                        </label>
-                                        <input
-                                            id={`score-${match.id}-${round.id}-${player.id}`}
-                                            className="score-input"
-                                            type="number"
-                                            step="1"
-                                            value={round.scores[player.id] ?? ""}
-                                            onChange={(event: ChangeEvent<HTMLInputElement>) =>
-                                                onScoreChange(round.id, player.id, event.target.value)
-                                            }
+                                    ) : (
+                                        <ScoreStepper
+                                            match={match}
+                                            round={round}
+                                            roundIndex={roundIndex}
+                                            player={player}
+                                            value={round.scores[player.id] ?? null}
+                                            onChange={onScoreChange}
                                         />
-                                    </>
+                                    )}
                                 </td>
                             ))}
-                            <td className="round-winner">
-                                {getRoundWinners(round, match.playerIds, players).map((player) => player.name).join(" · ") || "—"}
-                            </td>
+                            <td className="player-round-total">{totals[player.id] ?? 0}</td>
                         </tr>
                     ))}
-                    <tr className="totals-row">
-                        <th scope="row">Total</th>
-                        {matchPlayers.map((player) => <td key={player.id}>{totals[player.id] ?? 0}</td>)}
+                    <tr className="player-round-leaders-row">
+                        <th scope="row">{scoreMode === "skull-king" ? "Més punts" : "Guanyador ronda"}</th>
+                        {match.rounds.map((round) => (
+                            <td key={round.id}>
+                                {(scoreMode === "skull-king"
+                                    ? getRoundPointLeaders(round, match.playerIds, players)
+                                    : getRoundWinners(round, match.playerIds, players)
+                                ).map((player) => player.name).join(" · ") || "—"}
+                            </td>
+                        ))}
                         <td>—</td>
                     </tr>
                 </tbody>
@@ -486,18 +470,18 @@ function MatchCard({
     match,
     players,
     scoreLimit,
-    expanded,
+    active,
     scoreMode,
-    onToggleExpanded,
+    onOpen,
     onUpdate,
     onDelete,
 }: {
     match: ScoreGameMatch;
     players: Player[];
     scoreLimit: number;
-    expanded: boolean;
+    active: boolean;
     scoreMode?: ScoreGameMatch["gameMode"];
-    onToggleExpanded: () => void;
+    onOpen: () => void;
     onUpdate: (change: (match: ScoreGameMatch) => ScoreGameMatch) => boolean;
     onDelete: () => void;
 }) {
@@ -636,23 +620,25 @@ function MatchCard({
     }
 
     return (
-        <article className="match-card">
-            <button className="match-summary" type="button" onClick={onToggleExpanded} aria-expanded={expanded}>
-                <span className={`match-status ${finished ? "finished" : "in-progress"}`}>
-                    {finished ? "Acabada" : "En curs"}
-                </span>
-                <span className="match-date">{formatMatchDate(match.createdAt)}</span>
-                <span className="match-players">{matchPlayers.map((player) => player.name).join(", ")}</span>
-                <span className="match-result">
-                    {finished
-                        ? `Guanya ${winners.map((player) => player.name).join(" i ")}`
-                        : scoreMode === "skull-king"
-                            ? `${match.rounds.length}/10 rondes`
-                            : `${match.rounds.length} rondes`}
-                </span>
-                <span className="match-chevron" aria-hidden="true">{expanded ? "−" : "+"}</span>
-            </button>
-            {expanded && (
+        <article className={`match-card${active ? " active-match-card" : ""}`}>
+            {!active && (
+                <button className="match-summary" type="button" onClick={onOpen}>
+                    <span className={`match-status ${finished ? "finished" : "in-progress"}`}>
+                        {finished ? "Acabada" : "En curs"}
+                    </span>
+                    <span className="match-date">{formatMatchDate(match.createdAt)}</span>
+                    <span className="match-players">{matchPlayers.map((player) => player.name).join(", ")}</span>
+                    <span className="match-result">
+                        {finished
+                            ? `Guanya ${winners.map((player) => player.name).join(" i ")}`
+                            : scoreMode === "skull-king"
+                                ? `${match.rounds.length}/10 rondes`
+                                : `${match.rounds.length} rondes`}
+                    </span>
+                    <span className="match-chevron" aria-hidden="true">→</span>
+                </button>
+            )}
+            {active && (
                 <MatchEditor
                     match={match}
                     players={players}
@@ -685,7 +671,7 @@ export function ScoreGamePage({
     const [selectedPlayerIds, setSelectedPlayerIds] = useState(() => players.map((player) => player.id));
     const [showNewMatch, setShowNewMatch] = useState(false);
     const [showGameSummary, setShowGameSummary] = useState(false);
-    const [expandedMatchId, setExpandedMatchId] = useState<string | null>(null);
+    const [activeMatchId, setActiveMatchId] = useState<string | null>(null);
     const [validationError, setValidationError] = useState<string | null>(null);
 
     function toggleNewPlayer(playerId: string) {
@@ -706,23 +692,27 @@ export function ScoreGamePage({
         const match = matchesState.create(selectedPlayerIds, gameMode);
         if (match) {
             setShowNewMatch(false);
-            setExpandedMatchId(match.id);
+            setActiveMatchId(match.id);
         }
     }
 
     function deleteMatch(match: ScoreGameMatch) {
         if (!window.confirm(`Vols eliminar la partida del ${formatMatchDate(match.createdAt)}?`)) return;
-        if (matchesState.remove(match.id) && expandedMatchId === match.id) {
-            setExpandedMatchId(null);
+        if (matchesState.remove(match.id) && activeMatchId === match.id) {
+            setActiveMatchId(null);
         }
     }
 
     const orderedMatches = [...matchesState.matches].sort(
         (first, second) => new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime(),
     );
+    const activeMatch = orderedMatches.find((match) => match.id === activeMatchId);
+    const activeMatchFinished = activeMatch ? isMatchFinished(activeMatch, scoreLimit) : false;
 
     return (
-        <section className="score-game-page" aria-labelledby="score-game-title">
+        <section className={`score-game-page${activeMatch ? " active-match-page" : ""}`} aria-labelledby="score-game-title">
+            {!activeMatch && (
+                <>
             <div className="section-heading">
                 <div className="score-game-title-group">
                     <a className="back-link" href="#jocs">← Jocs</a>
@@ -758,11 +748,50 @@ export function ScoreGamePage({
                     {gameSummary}
                 </p>
             )}
+                </>
+            )}
 
             {matchesState.loadError && <p className="form-message error-message" role="alert">{matchesState.loadError}</p>}
             {matchesState.error && <p className="form-message error-message" role="alert">{matchesState.error}</p>}
             {validationError && <p className="form-message error-message" role="alert">{validationError}</p>}
 
+            {activeMatch ? (
+                <div className="active-match-view">
+                    <header className="active-match-topbar">
+                        <button
+                            className="back-link active-match-back"
+                            type="button"
+                            onClick={() => setActiveMatchId(null)}
+                        >
+                            ← Partides
+                        </button>
+                        <div className="active-match-title">
+                            <h1 id="score-game-title">{gameName}</h1>
+                            <span className={`match-status ${activeMatchFinished ? "finished" : "in-progress"}`}>
+                                {activeMatchFinished ? "Acabada" : "En curs"}
+                            </span>
+                            <span className="match-date">{formatMatchDate(activeMatch.createdAt)}</span>
+                            <span className="active-match-round-count">
+                                {gameMode === "skull-king"
+                                    ? `${activeMatch.rounds.length}/10 rondes`
+                                    : `${activeMatch.rounds.length} rondes`}
+                            </span>
+                        </div>
+                    </header>
+                    <MatchCard
+                        key={activeMatch.id}
+                        match={activeMatch}
+                        players={sortedPlayers}
+                        scoreLimit={scoreLimit}
+                        scoreMode={gameMode}
+                        active
+                        onOpen={() => setActiveMatchId(activeMatch.id)}
+                        onUpdate={(change) => matchesState.update(activeMatch.id, change)}
+                        onDelete={() => deleteMatch(activeMatch)}
+                    />
+                </div>
+            ) : (
+                <>
             {showNewMatch && (
                 <section className="new-match-panel" aria-labelledby="new-match-title">
                     <h2 id="new-match-title">Selecciona els jugadors</h2>
@@ -795,15 +824,15 @@ export function ScoreGamePage({
                             players={sortedPlayers}
                             scoreLimit={scoreLimit}
                             scoreMode={gameMode}
-                            expanded={expandedMatchId === match.id}
-                            onToggleExpanded={() => setExpandedMatchId(
-                                expandedMatchId === match.id ? null : match.id,
-                            )}
+                            active={false}
+                            onOpen={() => setActiveMatchId(match.id)}
                             onUpdate={(change) => matchesState.update(match.id, change)}
                             onDelete={() => deleteMatch(match)}
                         />
                     ))}
                 </div>
+            )}
+                </>
             )}
         </section>
     );

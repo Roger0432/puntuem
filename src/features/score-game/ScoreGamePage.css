@@ -3,6 +3,78 @@
     margin: 0 auto;
 }
 
+.app-shell:has(.active-match-page) {
+    width: min(1600px, calc(100% - 32px));
+    max-width: none;
+}
+
+.page-content:has(.active-match-page) {
+    min-height: calc(100vh - 76px);
+    padding: 16px 0 24px;
+}
+
+.score-game-page.active-match-page {
+    max-width: none;
+    min-height: calc(100vh - 116px);
+    margin: 0;
+}
+
+.active-match-view {
+    display: flex;
+    min-height: inherit;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.active-match-topbar {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    gap: 20px;
+    padding: 0 2px;
+}
+
+.active-match-back {
+    flex: 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.active-match-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.active-match-title h1 {
+    margin: 0;
+    font-family: Georgia, serif;
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.active-match-round-count {
+    color: #68736a;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.active-match-card {
+    flex: 1;
+}
+
+.active-match-card .match-editor {
+    min-height: 100%;
+    padding: 0;
+    border: 0;
+}
+
 .score-game-page > .section-heading {
     align-items: flex-end;
     margin-bottom: 25px;
@@ -513,22 +585,22 @@
     object-fit: cover;
 }
 
-.skull-king-table {
+.player-round-table {
     width: max-content;
     min-width: 100%;
     table-layout: fixed;
     white-space: normal;
 }
 
-.skull-king-table th,
-.skull-king-table td {
+.player-round-table th,
+.player-round-table td {
     width: 108px;
     min-width: 108px;
     padding: 7px 5px;
 }
 
-.skull-king-table .skull-king-player-heading,
-.skull-king-table .skull-king-player-cell {
+.player-round-table .player-round-name-heading,
+.player-round-table .player-round-name-cell {
     position: sticky;
     left: 0;
     z-index: 1;
@@ -536,19 +608,19 @@
     min-width: 118px;
 }
 
-.skull-king-table .skull-king-player-heading {
+.player-round-table .player-round-name-heading {
     z-index: 2;
     text-align: left;
 }
 
-.skull-king-round-heading {
+.player-round-round-heading {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 3px;
 }
 
-.skull-king-table .round-delete-button {
+.player-round-table .round-delete-button {
     position: static;
     width: 22px;
     height: 22px;
@@ -556,28 +628,28 @@
     color: rgba(255, 255, 255, 0.8);
 }
 
-.skull-king-table .round-delete-button:hover {
+.player-round-table .round-delete-button:hover {
     background: rgba(255, 255, 255, 0.16);
     color: #fff;
 }
 
-.skull-king-table .round-delete-button:focus-visible {
+.player-round-table .round-delete-button:focus-visible {
     outline-color: #fff;
 }
 
-.skull-king-table .round-delete-button svg {
+.player-round-table .round-delete-button svg {
     width: 13px;
     height: 13px;
 }
 
-.skull-king-player {
+.player-round-player {
     display: flex;
     align-items: center;
     gap: 7px;
     text-align: left;
 }
 
-.skull-king-player img {
+.player-round-player img {
     width: 28px;
     height: 28px;
     flex: 0 0 auto;
@@ -585,14 +657,14 @@
     object-fit: cover;
 }
 
-.skull-king-player-total {
+.player-round-total {
     background: #edf3ed;
     color: #193f30;
     font-weight: 700;
 }
 
-.skull-king-table .skull-king-leaders-row th,
-.skull-king-table .skull-king-leaders-row td {
+.player-round-table .player-round-leaders-row th,
+.player-round-table .player-round-leaders-row td {
     border-top: 2px solid #cbd6cc;
     border-bottom: 0;
     background: #eaf1e9;
@@ -601,11 +673,11 @@
     font-weight: 700;
 }
 
-.skull-king-table .skull-king-leaders-row th {
+.player-round-table .player-round-leaders-row th {
     text-align: left;
 }
 
-.skull-king-table .skull-king-total-heading {
+.player-round-table .player-round-total-heading {
     width: 76px;
     min-width: 76px;
 }
@@ -617,12 +689,20 @@
     text-align: left;
 }
 
-.round-table tbody tr:nth-child(even):not(.totals-row) td {
+.round-table tbody tr:nth-child(even):not(.totals-row):not(.player-round-leaders-row) td {
     background: #f8faf7;
+}
+
+.round-table tbody tr:nth-child(even):not(.player-round-leaders-row) .player-round-total {
+    background: #edf3ed;
 }
 
 .round-table tbody tr:not(.totals-row) > th[scope="row"] {
     text-align: center;
+}
+
+.player-round-table tbody tr > .player-round-name-cell {
+    text-align: left;
 }
 
 .round-number-cell {
@@ -681,6 +761,58 @@
     font-weight: 600;
     text-align: center;
     transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.score-stepper {
+    display: inline-flex;
+    height: 36px;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.score-stepper button {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 auto;
+    place-items: center;
+    padding: 0;
+    border: 1px solid #d8e0d8;
+    border-radius: 6px;
+    background: #f5f8f4;
+    color: var(--green);
+    font: inherit;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.score-stepper button:hover {
+    border-color: var(--green);
+    background: #eaf1e9;
+}
+
+.score-stepper button:focus-visible {
+    outline: 3px solid #e98b5b;
+    outline-offset: 2px;
+}
+
+.score-stepper-input {
+    width: 48px;
+    min-height: 32px;
+    padding: 0 2px;
+    font-size: 14px;
+    appearance: textfield;
+    cursor: default;
+    -moz-appearance: textfield;
+}
+
+.score-stepper-input::-webkit-inner-spin-button,
+.score-stepper-input::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
 }
 
 .skull-king-score-inputs {
@@ -846,6 +978,37 @@
 }
 
 @media (max-width: 520px) {
+    .app-shell:has(.active-match-page) {
+        width: calc(100% - 20px);
+    }
+
+    .page-content:has(.active-match-page) {
+        min-height: calc(100vh - 68px);
+        padding-top: 10px;
+    }
+
+    .score-game-page.active-match-page {
+        min-height: calc(100vh - 78px);
+    }
+
+    .active-match-view {
+        gap: 9px;
+    }
+
+    .active-match-topbar {
+        min-height: 40px;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+    }
+
+    .active-match-title {
+        gap: 7px;
+    }
+
+    .active-match-title h1 {
+        font-size: 19px;
+    }
+
     .score-game-page > .section-heading {
         align-items: flex-start;
         gap: 12px;
@@ -951,34 +1114,49 @@
         padding: 9px 8px;
     }
 
-    .skull-king-table th,
-    .skull-king-table td {
+    .player-round-table th,
+    .player-round-table td {
         width: 88px;
         min-width: 88px;
         padding: 5px 2px;
     }
 
-    .skull-king-table .skull-king-player-heading,
-    .skull-king-table .skull-king-player-cell {
+    .player-round-table .player-round-name-heading,
+    .player-round-table .player-round-name-cell {
         width: 96px;
         min-width: 96px;
         padding-right: 5px;
         padding-left: 5px;
     }
 
-    .skull-king-table .skull-king-total-heading {
+    .player-round-table .player-round-total-heading {
         width: 60px;
         min-width: 60px;
     }
 
-    .skull-king-player {
+    .player-round-player {
         gap: 5px;
         font-size: 10px;
     }
 
-    .skull-king-player img {
+    .player-round-player img {
         width: 24px;
         height: 24px;
+    }
+
+    .score-stepper {
+        gap: 2px;
+    }
+
+    .score-stepper button {
+        width: 26px;
+        height: 27px;
+    }
+
+    .score-stepper-input {
+        width: 40px;
+        min-height: 29px;
+        font-size: 13px;
     }
 
     .score-input {
