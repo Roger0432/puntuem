@@ -61,7 +61,7 @@ export const games: Game[] = [
         id: "bang",
         name: "Bang!",
         category: "Cartes",
-        cover: "/game-covers/bang-placeholder.svg",
+        cover: "/game-covers/bang.jpg",
         available: true,
         scoreLimit: 0,
         summary: "Marca qui ha guanyat la partida.",
