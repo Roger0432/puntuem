@@ -8,7 +8,6 @@ import { PlayersPage } from "./features/players/PlayersPage";
 import { RankingPage } from "./features/ranking/RankingPage";
 import { getGlobalRanking } from "./features/ranking/model";
 import { ScoreGamePage } from "./features/score-game/ScoreGamePage";
-import { ImportMatches } from "./features/score-game/ImportMatches";
 import type { Page } from "./types/page";
 import type { Player } from "./types/player";
 
@@ -69,7 +68,8 @@ function App() {
 
     return (
         <div className="app-shell">
-            <AppHeader page={page} />
+            <AppHeader page={page} dark={theme === "dark"} onToggleTheme={() =>
+                setTheme((current) => current === "dark" ? "light" : "dark")} />
             <main className="page-content" id="inici">
                 {store.loadError && (
                     <div className="app-notice">
@@ -79,24 +79,13 @@ function App() {
                 )}
                 {store.loading && !data && <p className="app-notice" role="status">S'estan carregant les dades…</p>}
                 {store.saveError && <p className="app-notice error-message" role="alert">{store.saveError}</p>}
-                {page === "games" && (
-                    <>
-                        <GamesPage games={games} matches={matches} />
-                        {data && <ImportMatches onRefresh={store.refresh} />}
-                    </>
-                )}
+                {page === "games" && <GamesPage games={games} matches={matches} />}
                 {game && <ScoreGamePage key={game.id} game={game} store={store} />}
                 {page === "players" && data && (
                     <PlayersPage players={players} onViewPhoto={setSelectedPlayer} onSave={store.editPlayer} />
                 )}
                 {ranking && <RankingPage players={ranking.rankedPlayers} wins={ranking.wins} />}
             </main>
-            <footer className="app-footer">
-                <button className="control secondary theme-button" type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-                    <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
-                    {theme === "dark" ? "Mode clar" : "Mode fosc"}
-                </button>
-            </footer>
             {selectedPlayer && <AvatarLightbox player={selectedPlayer} onClose={() => setSelectedPlayer(null)} />}
         </div>
     );

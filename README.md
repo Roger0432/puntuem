@@ -14,8 +14,6 @@ El projecte `puntuem-api` de Vercel es desplega des de `backend/`. Neon injecta 
 
 Si publiques el frontend en un altre proveïdor, configura `VITE_API_URL` amb l'origen de l'API i incorpora l'origen del frontend a `FRONTEND_ORIGINS` al backend.
 
-## Partides del navegador
-
-A la pantalla de jocs, **Importa les partides d’aquest navegador** apareix quan detecta dades de la versió anterior. Fes-ho des de cada dispositiu o perfil de navegador amb partides desades. L'operació conserva els originals i els identificadors i pot repetir-se sense duplicar partides.
+## Estadístiques
 
 Les victòries i les partides acabades per jugador i joc es poden consultar des de `GET /api/statistics`; es basen en el resultat desat de cada partida.

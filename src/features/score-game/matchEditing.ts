@@ -7,17 +7,18 @@ export function blankRound(playerIds: string[], skullKing: boolean): ScoreRound 
         id: crypto.randomUUID(),
         scores: empty,
         ...(skullKing ? {
-            bids: { ...empty },
-            bidHits: Object.fromEntries(playerIds.map((id) => [id, false])),
+            bids: Object.fromEntries(playerIds.map((id) => [id, 0])),
+            bidHits: {},
             bonuses: Object.fromEntries(playerIds.map((id) => [id, 0])),
         } : {}),
     };
 }
 
 export function shownBidHit(round: ScoreRound, id: string) {
-    return round.bidHits?.[id] ?? (
-        typeof round.tricks?.[id] === "number" && round.bids?.[id] === round.tricks[id]
-    );
+    const bid = round.bids?.[id];
+    if (typeof bid !== "number") return undefined;
+    const tricks = round.tricks?.[id];
+    return round.bidHits?.[id] ?? (typeof tricks === "number" ? bid === tricks : undefined);
 }
 
 export function shownBonus(round: ScoreRound, id: string) {
@@ -34,7 +35,8 @@ export function recalculateRound(round: ScoreRound, roundNumber: number, playerI
             return [id, getLegacySkullKingRoundScore(roundNumber, bid, tricks,
                 round.capturedPirates?.[id] ?? 0, round.mermaidCapturedSkullKing?.[id] ?? false)];
         }
-        return [id, getSkullKingRoundScore(roundNumber, bid, shownBidHit(round, id), shownBonus(round, id))];
+        const hit = shownBidHit(round, id);
+        return [id, hit === undefined ? null : getSkullKingRoundScore(roundNumber, bid, hit, shownBonus(round, id))];
     }));
     return { ...round, scores };
 }
@@ -54,6 +56,12 @@ export function withPlayers(match: ScoreGameMatch, playerIds: string[]): ScoreGa
             if (values) resized[field] = Object.fromEntries(playerIds.flatMap((id) =>
                 Object.hasOwn(values, id) ? [[id, values[id]]] : [],
             ));
+        }
+        if (match.gameMode === "skull-king") {
+            resized.bids ??= {};
+            for (const id of playerIds) {
+                if (!match.playerIds.includes(id)) resized.bids[id] = 0;
+            }
         }
         return resized;
     });

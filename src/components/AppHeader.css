@@ -1,8 +1,9 @@
 .site-header {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 22px;
     height: 76px;
     align-items: center;
-    justify-content: space-between;
     border-bottom: 1px solid var(--line);
 }
 
@@ -21,8 +22,8 @@
     height: 32px;
     place-items: center;
     border-radius: 10px;
-    background: var(--green);
-    color: #fff;
+    background: var(--button);
+    color: var(--on-button);
     font-family: Georgia, serif;
     font-size: 22px;
     font-weight: 700;
@@ -43,7 +44,7 @@
     display: inline-flex;
     height: 100%;
     align-items: center;
-    color: #747c75;
+    color: var(--muted);
     font-size: 13px;
     font-weight: 600;
     transition: color 160ms ease;
@@ -64,9 +65,46 @@
     content: "";
 }
 
+.theme-switch {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 22px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.theme-switch-track {
+    display: block;
+    width: 34px;
+    height: 19px;
+    border: 1px solid var(--control-line);
+    border-radius: 12px;
+    background: var(--field);
+}
+
+.theme-switch-thumb {
+    display: grid;
+    width: 15px;
+    height: 15px;
+    margin: 1px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--button);
+    color: var(--on-button);
+    font: 11px/1 "Segoe UI Symbol", sans-serif;
+    transition: transform 160ms ease;
+}
+
+.theme-switch[aria-checked="true"] .theme-switch-thumb { transform: translateX(15px); }
+
 @media (max-width: 520px) {
     .site-header {
         height: 68px;
+        column-gap: 8px;
     }
 
     .brand {
@@ -89,18 +127,22 @@
     }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 400px) {
     .site-header {
         height: auto;
         min-height: 68px;
-        align-items: flex-start;
-        flex-direction: column;
-        justify-content: center;
-        gap: 8px;
-        padding: 10px 0;
+        row-gap: 0;
+        padding: 3px 0 7px;
+    }
+
+    .theme-switch {
+        grid-column: 3;
+        grid-row: 1;
     }
 
     .main-nav {
+        grid-column: 1 / -1;
+        grid-row: 2;
         width: 100%;
         justify-content: space-between;
         gap: 10px;

@@ -134,21 +134,31 @@ input:focus-visible {
     --on-button: #fff;
     --danger: #a23f35;
     --shadow: #213d2710;
+    --field: #f0f3f5;
+    --control-line: #7d858f;
+    --frame-line: #a4abb2;
+    --score-action: #254d67;
+    --on-score-action: #fff;
 }
 
 :root[data-theme="dark"] {
     color-scheme: dark;
-    --page: #151d19;
-    --surface: #202b25;
-    --soft: #2a3b30;
-    --ink: #edf3e8;
-    --muted: #b1c2b5;
-    --green: #a8d7b4;
-    --line: #394a40;
-    --button: #b9e2be;
-    --on-button: #163327;
+    --page: #141416;
+    --surface: #232326;
+    --soft: #303035;
+    --ink: #f5f5f6;
+    --muted: #bdbdc6;
+    --green: #b6d5f0;
+    --line: #45454c;
+    --button: #d3e6fa;
+    --on-button: #142438;
     --danger: #ffaaa0;
     --shadow: #0004;
+    --field: #101013;
+    --control-line: #85858f;
+    --frame-line: #696973;
+    --score-action: #a8c8e7;
+    --on-score-action: #102135;
 }
 
 .control, .profile-form input, .score-game-page select {
@@ -175,9 +185,6 @@ input:focus-visible {
 .surface { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .app-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
 .app-notice p { margin: 0; }
-.import-notice { margin: 16px 0 0; }
-.app-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 0 0 18px; }
-.theme-button span { font-size: 1.25em; line-height: 1; }
 select:focus-visible, summary:focus-visible { outline: 3px solid #e98b5b; outline-offset: 3px; }
 
 :root[data-theme="dark"] .ranking-row,
@@ -189,5 +196,4 @@ select:focus-visible, summary:focus-visible { outline: 3px solid #e98b5b; outlin
 
 @media (max-width: 520px) {
     .page-content { margin-inline: -8px; padding: 12px 0 24px; }
-    .app-footer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 }

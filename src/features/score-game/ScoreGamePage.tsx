@@ -68,26 +68,34 @@ function NewMatch({ game, players, onStart }: { game: Game; players: Player[]; o
     );
 }
 
-function ScoreInput({ player, value, onChange, label, step = 1 }: {
-    player: Player; value: number | null; onChange: (value: number | null) => void; label: string; step?: number;
+function ScoreInput({ player, value, onChange, label, step = 1, min = -Infinity, max = Infinity }: {
+    player: Player; value: number | null; onChange: (value: number | null) => void;
+    label: string; step?: number; min?: number; max?: number;
 }) {
     const [draft, setDraft] = useState<string | null>(null);
+    const numericValue = value ?? 0;
     return (
         <div className="score-control">
-            <button type="button" onClick={() => onChange((value ?? 0) - step)} aria-label={`Resta ${step} a ${player.name}, ${label}`}>−</button>
+            <button type="button" disabled={numericValue <= min}
+                onClick={() => onChange(Math.min(max, Math.max(min, numericValue - step)))}
+                aria-label={`Resta ${step} a ${player.name}, ${label}`}>−</button>
             <input type="text" inputMode="numeric" placeholder="—" aria-label={`${label} de ${player.name}`}
                 value={draft ?? value ?? ""} onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
                 onBlur={() => {
                     if (draft === null) return;
                     const text = draft.trim();
-                    if (text === "" && value !== null && step === 1) onChange(null);
-                    if (/^-?\d+$/.test(text) && Number.isSafeInteger(Number(text)) && Number(text) !== value) {
-                        onChange(Number(text));
+                    const number = Number(text);
+                    if (text === "" && value !== null && min === -Infinity && step === 1) onChange(null);
+                    if (/^-?\d+$/.test(text) && Number.isSafeInteger(number) && number !== value &&
+                        number >= min && number <= max) {
+                        onChange(number);
                     }
                     setDraft(null);
                 }} />
-            <button type="button" onClick={() => onChange((value ?? 0) + step)} aria-label={`Suma ${step} a ${player.name}, ${label}`}>+</button>
+            <button type="button" disabled={numericValue >= max}
+                onClick={() => onChange(Math.max(min, numericValue + step))}
+                aria-label={`Suma ${step} a ${player.name}, ${label}`}>+</button>
         </div>
     );
 }
@@ -100,7 +108,7 @@ function RoundEditor({ players, round, number, skullKing, onChange }: {
         <ul className="score-rows">
             {players.map((player) => {
                 const { id } = player;
-                const bid = round.bids?.[id] ?? "";
+                const bid = round.bids?.[id] ?? 0;
                 const hit = shownBidHit(round, id);
                 return (
                     <li key={id} className={`score-row surface${skullKing ? " skull-row" : ""}`}>
@@ -109,34 +117,39 @@ function RoundEditor({ players, round, number, skullKing, onChange }: {
                             <>
                                 <strong className="skull-round-points">{round.scores[id] ?? "—"} <small>pts</small></strong>
                                 <div className="skull-controls">
-                                    <label className="skull-field">
-                                        Aposta
-                                        <select aria-label={`Aposta de ${player.name}`} value={bid} onChange={(event) => {
-                                            const value = event.target.value === "" ? null : Number(event.target.value);
-                                            onChange((current) => ({ ...current, bids: { ...current.bids, [id]: value },
-                                                bidHits: { ...current.bidHits, [id]: current.bidHits?.[id] ?? shownBidHit(current, id) } }));
-                                        }}>
-                                            <option value="">—</option>
-                                            {typeof bid === "number" && (bid < 0 || bid > number) && <option value={bid}>{bid}</option>}
-                                            {Array.from({ length: number + 1 }, (_, value) =>
-                                                <option key={value} value={value}>{value}</option>)}
-                                        </select>
-                                    </label>
                                     <div className="skull-field">
-                                        Encert
-                                        <button className="control secondary" type="button" disabled={bid === ""}
-                                            aria-label={`Encert de ${player.name}`} aria-pressed={hit}
-                                            onClick={() => onChange((current) => ({
-                                                ...current, bidHits: { ...current.bidHits, [id]: !shownBidHit(current, id) },
-                                            }))}>{bid === "" ? "—" : hit ? "Sí" : "No"}</button>
+                                        Aposta
+                                        <ScoreInput player={player} value={bid} label="Aposta" min={0} max={number}
+                                            onChange={(value) => onChange((current) => {
+                                                const previousHit = shownBidHit(current, id);
+                                                return {
+                                                    ...current,
+                                                    bids: { ...current.bids, [id]: value ?? 0 },
+                                                    ...(previousHit !== undefined ? {
+                                                        bidHits: { ...current.bidHits, [id]: previousHit },
+                                                    } : {}),
+                                                };
+                                            })} />
                                     </div>
                                     <div className="skull-field">
                                         Bonus
-                                        <ScoreInput player={player} value={shownBonus(round, id)} label="Bonus" step={10}
+                                        <ScoreInput player={player} value={shownBonus(round, id)} label="Bonus" step={5}
                                             onChange={(value) => onChange((current) => ({
                                                 ...current, bonuses: { ...current.bonuses, [id]: value ?? 0 },
-                                                bidHits: { ...current.bidHits, [id]: shownBidHit(current, id) },
                                             }))} />
+                                    </div>
+                                    <div className="skull-hit">
+                                        <span>Encert</span>
+                                        {[true, false].map((answer) => (
+                                            <button className="control secondary" type="button" key={String(answer)}
+                                                aria-label={answer ? `${player.name} ha encertat` : `${player.name} ha fallat`}
+                                                aria-pressed={hit === answer}
+                                                onClick={() => onChange((current) => ({
+                                                    ...current,
+                                                    bids: { ...current.bids, [id]: current.bids?.[id] ?? 0 },
+                                                    bidHits: { ...current.bidHits, [id]: answer },
+                                                }))}>{answer ? "Sí" : "No"}</button>
+                                        ))}
                                     </div>
                                 </div>
                             </>

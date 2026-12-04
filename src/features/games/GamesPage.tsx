@@ -6,11 +6,7 @@ import "./GamesPage.css";
 export function GamesPage({ games, matches }: { games: Game[]; matches: SavedMatch[] }) {
     return (
         <section className="games-panel" id="jocs" aria-labelledby="games-title">
-            <header className="games-hero">
-                <div className="hero-cards" aria-hidden="true"><i /><i /><i /></div>
-                <h1 id="games-title">Què juguem?</h1>
-                <p>Tria un joc i porta el marcador de la taula.</p>
-            </header>
+            <h1 className="visually-hidden" id="games-title">Jocs</h1>
             <div className="games-grid">
                 {games.map((game) => {
                     const open = matches.filter((match) =>

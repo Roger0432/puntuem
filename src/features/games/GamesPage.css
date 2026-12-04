@@ -1,54 +1,7 @@
-.games-hero {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    display: grid;
-    align-content: end;
-    min-height: 214px;
-    padding: clamp(22px, 5vw, 52px);
-    border-radius: 26px;
-    color: #fff8df;
-    background: radial-gradient(ellipse at 82% 15%, #427e59, transparent 62%), #17372d;
-}
-
-.games-hero h1 {
-    margin: 0;
-    font: 600 clamp(2.4rem, 7vw, 5rem)/1 Georgia, serif;
-    letter-spacing: -.06em;
-}
-
-.games-hero p { margin: 12px 0 0; color: #e2edda; }
-
-.hero-cards {
-    position: absolute;
-    z-index: -1;
-    top: 8%;
-    right: clamp(10px, 9%, 100px);
-    width: clamp(120px, 26%, 250px);
-    aspect-ratio: 1;
-    opacity: .78;
-}
-
-.hero-cards i {
-    position: absolute;
-    inset: 5% 22% 12%;
-    border: 1px solid #e8e9ba88;
-    border-radius: 14%;
-    background:
-        repeating-linear-gradient(45deg, transparent 0 7px, #e1efc11c 7px 8px),
-        #427456;
-    box-shadow: 0 12px 20px #16382a45;
-    transform: translateX(-45%) rotate(-24deg);
-}
-
-.hero-cards i:nth-child(2) { transform: rotate(0); background-color: #b17847; }
-.hero-cards i:nth-child(3) { transform: translateX(45%) rotate(24deg); background-color: #699475; }
-
 .games-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
-    margin-top: 16px;
 }
 
 .game-card {
@@ -106,9 +59,7 @@
 }
 
 @media (max-width: 680px) {
-    .games-hero { min-height: 184px; border-radius: 22px; background: radial-gradient(ellipse at 85% 13%, #386b4d, transparent 65%), #17372d; }
-    .hero-cards { top: -11%; right: 3%; opacity: .45; }
-    .games-grid { grid-template-columns: minmax(0, 1fr); gap: 9px; margin-top: 11px; }
+    .games-grid { grid-template-columns: minmax(0, 1fr); gap: 9px; }
     .game-card { grid-template-columns: 90px minmax(0, 1fr); grid-template-rows: minmax(96px, auto); border-radius: 17px; }
     .game-info { align-self: center; padding: 10px 49px 10px 13px; }
     .game-cover { padding: 7px; }

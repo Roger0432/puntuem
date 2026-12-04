@@ -3,6 +3,26 @@
     margin-inline: auto;
 }
 
+.score-game-page .surface,
+.total-strip li {
+    border-color: var(--frame-line);
+}
+
+.score-game-page .secondary,
+.score-game-page .danger {
+    border-color: var(--control-line);
+}
+
+.score-game-page select {
+    border-color: var(--control-line);
+    background: var(--field);
+}
+
+.score-game-page .secondary:hover:not(:disabled, [aria-pressed="true"]),
+.score-game-page .danger:hover:not(:disabled) {
+    background: var(--soft);
+}
+
 .score-game-page h1 {
     margin: 0;
     font: 600 clamp(2.15rem, 6vw, 3.65rem)/1.07 Georgia, serif;
@@ -31,7 +51,7 @@
     align-items: center;
     gap: 6px;
     padding: 5px 8px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--control-line);
     border-radius: 12px;
     color: var(--muted);
     background: var(--surface);
@@ -40,7 +60,7 @@
     cursor: pointer;
 }
 .player-pick span { min-width: 0; overflow-wrap: anywhere; }
-.player-pick[aria-pressed="true"] { border-color: var(--green); background: var(--soft); color: var(--ink); font-weight: 650; }
+.player-pick[aria-pressed="true"] { border-color: var(--score-action); background: var(--score-action); color: var(--on-score-action); font-weight: 650; }
 .player-pick img, .score-player img { width: 27px; height: 27px; flex: none; border-radius: 50%; object-fit: cover; background: var(--soft); }
 .match-list { display: grid; gap: 7px; margin-top: 22px; }
 .match-list h2 { margin-bottom: 3px; }
@@ -60,8 +80,8 @@
 .match-tile small { display: block; margin-top: 3px; color: var(--muted); overflow-wrap: anywhere; }
 .tile-result { max-width: 26ch; color: var(--green); font-size: .84rem; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 .tile-result span { margin-left: 4px; }
-.match-status { padding: 6px 10px; border-radius: 100px; color: var(--green); background: var(--soft); font-size: .8rem; font-weight: 750; }
-.winner-banner { padding: 12px; border-radius: 12px; color: var(--green); background: var(--soft); font-weight: 750; }
+.match-status { padding: 6px 10px; border-radius: 100px; color: var(--on-score-action); background: var(--score-action); font-size: .8rem; font-weight: 750; }
+.winner-banner { padding: 12px; border-left: 4px solid var(--score-action); border-radius: 8px; color: var(--ink); background: var(--soft); font-weight: 750; }
 
 .total-strip {
     display: flex;
@@ -98,24 +118,29 @@
     min-height: 44px;
     margin: 0;
     padding: 0 2px;
-    border: 1px solid var(--line);
-    background: var(--surface);
+    border: 1px solid var(--control-line);
+    background: var(--field);
     color: var(--ink);
     font: inherit;
     text-align: center;
 }
 
 .score-control input { border-inline: 0; font-weight: 750; font-variant-numeric: tabular-nums; }
-.score-control button { color: var(--green); background: var(--soft); cursor: pointer; font-size: 1.25rem; }
+.score-control input::placeholder { color: var(--muted); opacity: 1; }
+.score-control button { border-color: var(--score-action); color: var(--on-score-action); background: var(--score-action); cursor: pointer; font-size: 1.25rem; }
+.score-control button:disabled { border-color: var(--control-line); color: var(--muted); background: var(--soft); cursor: default; }
+.score-control button:active:not(:disabled) { filter: brightness(.85); }
 .score-control button:first-child { border-radius: 10px 0 0 10px; }
 .score-control button:last-child { border-radius: 0 10px 10px 0; }
-.skull-row { gap: 5px; }
-.skull-round-points { padding-right: 4px; color: var(--green); }
-.skull-controls { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(54px, 1fr) minmax(58px, 1fr) minmax(124px, 1.35fr); gap: 6px; }
+.skull-row { gap: 8px; padding: 9px; }
+.skull-round-points { padding: 4px 8px; border-radius: 7px; color: var(--ink); background: var(--soft); }
+.skull-controls { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .skull-field { display: grid; gap: 2px; min-width: 0; font-size: .78rem; color: var(--muted); }
-.skull-field select { width: 100%; }
-.skull-field [aria-pressed="true"] { background: var(--soft); color: var(--green); border-color: var(--green); }
-.skull-field .score-control { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+.skull-field .score-control { grid-template-columns: 44px minmax(0, 1fr) 44px; font-size: 1rem; }
+.skull-hit { display: flex; grid-column: 1 / -1; align-items: center; gap: 6px; }
+.skull-hit span { margin-right: auto; font-size: .78rem; color: var(--muted); }
+.skull-hit .control { flex: 0 1 32%; }
+.skull-hit .control[aria-pressed="true"] { border-color: var(--score-action); background: var(--score-action); color: var(--on-score-action); }
 .round-result { margin: 8px 0; color: var(--green); font-size: .88rem; font-weight: 650; }
 .match-options { margin-top: 12px; padding: 0 10px; }
 .match-options summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 650; }

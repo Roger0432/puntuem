@@ -3,9 +3,11 @@ import "./AppHeader.css";
 
 type AppHeaderProps = {
     page: Page;
+    dark: boolean;
+    onToggleTheme: () => void;
 };
 
-export function AppHeader({ page }: AppHeaderProps) {
+export function AppHeader({ page, dark, onToggleTheme }: AppHeaderProps) {
     return (
         <header className="site-header">
             <a className="brand" href="#inici" aria-label="Puntuem, inici">
@@ -24,6 +26,12 @@ export function AppHeader({ page }: AppHeaderProps) {
                     Jugadors
                 </a>
             </nav>
+            <button type="button" className="theme-switch" role="switch" aria-label="Mode fosc"
+                aria-checked={dark} onClick={onToggleTheme}>
+                <span className="theme-switch-track" aria-hidden="true">
+                    <span className="theme-switch-thumb">{dark ? "☾" : "☀"}</span>
+                </span>
+            </button>
         </header>
     );
 }
