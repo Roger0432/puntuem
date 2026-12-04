@@ -103,9 +103,9 @@ export function PlayersPage({ players, onViewPhoto, onSave }: {
         <section className="players-page" id="jugadors" aria-labelledby="players-title">
             <header className="profiles-heading">
                 <h1 id="players-title">Jugadors</h1>
-                <button className="control primary" type="button"
+                <button className="control primary icon-add" type="button" aria-label="Afegeix un jugador"
                     onClick={() => setEditing({ id: crypto.randomUUID(), name: "", avatar: "/profile-photos/default.svg" })}>
-                    + Afegeix
+                    <span aria-hidden="true">+</span>
                 </button>
             </header>
             <label className="players-search">

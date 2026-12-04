@@ -1,17 +1,17 @@
 .site-header {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    column-gap: 22px;
-    height: 76px;
+    display: flex;
+    min-height: 65px;
     align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     border-bottom: 1px solid var(--line);
 }
 
 .brand {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    font-size: 20px;
+    gap: 9px;
+    font-size: 19px;
     font-weight: 700;
     letter-spacing: -1px;
 }
@@ -24,59 +24,63 @@
     border-radius: 10px;
     background: var(--button);
     color: var(--on-button);
-    font-family: Georgia, serif;
-    font-size: 22px;
-    font-weight: 700;
-    line-height: 1;
+    font: 700 22px/1 Georgia, serif;
 }
 
-.main-nav {
-    display: flex;
-    height: 100%;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 34px;
-}
-
-.nav-link {
-    position: relative;
-    display: inline-flex;
-    height: 100%;
-    align-items: center;
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: 600;
-    transition: color 160ms ease;
-}
-
-.nav-link:hover,
-.nav-link.active {
-    color: var(--ink);
-}
-
-.nav-link.active::after {
-    position: absolute;
-    right: 0;
-    bottom: -1px;
-    left: 0;
-    height: 2px;
-    background: var(--green);
-    content: "";
-}
-
-.theme-switch {
+.site-menu { position: relative; }
+.site-menu-trigger {
     display: grid;
     width: 44px;
     height: 44px;
     place-items: center;
     padding: 0;
-    border: 0;
-    border-radius: 22px;
-    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--surface);
+    color: var(--ink);
     cursor: pointer;
 }
+.site-menu-trigger svg { width: 21px; height: 21px; }
+.site-menu-trigger[aria-expanded="true"] { border-color: var(--control-line); background: var(--soft); }
 
+.site-menu-panel {
+    position: absolute;
+    z-index: 3;
+    top: calc(100% + 6px);
+    right: 0;
+    width: min(230px, calc(100vw - 32px));
+    padding: 6px;
+    border: 1px solid var(--frame-line);
+    border-radius: 13px;
+    background: var(--surface);
+    box-shadow: 0 10px 24px var(--shadow);
+}
+
+.main-nav { display: grid; }
+.nav-link, .theme-switch {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font: inherit;
+    font-size: .92rem;
+    font-weight: 650;
+}
+.nav-link:hover, .nav-link[aria-current="page"], .theme-switch:hover { background: var(--soft); }
+.nav-link[aria-current="page"] { color: var(--green); }
+
+.theme-switch {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 5px;
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+}
 .theme-switch-track {
     display: block;
     width: 34px;
@@ -85,7 +89,6 @@
     border-radius: 12px;
     background: var(--field);
 }
-
 .theme-switch-thumb {
     display: grid;
     width: 15px;
@@ -98,57 +101,10 @@
     font: 11px/1 "Segoe UI Symbol", sans-serif;
     transition: transform 160ms ease;
 }
-
 .theme-switch[aria-checked="true"] .theme-switch-thumb { transform: translateX(15px); }
 
 @media (max-width: 520px) {
-    .site-header {
-        height: 68px;
-        column-gap: 8px;
-    }
-
-    .brand {
-        gap: 8px;
-        font-size: 18px;
-    }
-
-    .brand-mark {
-        width: 30px;
-        height: 30px;
-        font-size: 21px;
-    }
-
-    .main-nav {
-        gap: 15px;
-    }
-
-    .nav-link {
-        font-size: 11px;
-    }
-}
-
-@media (max-width: 480px) {
-    .site-header {
-        height: auto;
-        min-height: 68px;
-        row-gap: 0;
-        padding: 3px 0 7px;
-    }
-
-    .theme-switch {
-        grid-column: 3;
-        grid-row: 1;
-    }
-
-    .main-nav {
-        grid-column: 1 / -1;
-        grid-row: 2;
-        width: 100%;
-        justify-content: space-between;
-        gap: 10px;
-    }
-
-    .nav-link {
-        font-size: 10px;
-    }
+    .site-header { min-height: 58px; }
+    .brand { font-size: 18px; }
+    .brand-mark { width: 30px; height: 30px; }
 }

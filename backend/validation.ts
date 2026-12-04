@@ -2,6 +2,7 @@ import type { GameId } from "./domain/games.ts";
 import type { LibraryGameInput } from "./domain/contracts.ts";
 import { maxProfilePhotoBytes, maxProfilePhotoSide } from "./domain/player.ts";
 import type { ScoreGameMatch, ScoreRound } from "./domain/scoreGame.ts";
+import { getLoveLetterRoundWinner, getLoveLetterTarget } from "./domain/scoring.ts";
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -53,7 +54,16 @@ export function parseMatch(value: unknown, gameId: GameId): ScoreGameMatch | nul
         new Set(rounds.map((round) => round.id)).size !== rounds.length ||
         (gameId === "skull-king" && rounds.length > 10)) return null;
 
-    return { id, createdAt, playerIds, rounds, ...(gameId === "skull-king" ? { gameMode: gameId } : {}) };
+    if (gameId === "love-letter" && (
+        !getLoveLetterTarget(playerIds.length) ||
+        rounds.some((round) => !playerIds.every((id) => round.scores[id] == null) &&
+            !getLoveLetterRoundWinner(round, playerIds))
+    )) return null;
+
+    return {
+        id, createdAt, playerIds, rounds,
+        ...(gameId === "skull-king" || gameId === "love-letter" ? { gameMode: gameId } : {}),
+    };
 }
 
 function isProfileJpeg(photo: Buffer) {

@@ -4,21 +4,28 @@ import type { Game } from "../../data/games";
 import type { AppStore } from "../../data/useAppData";
 import type { Player } from "../../types/player";
 import type { ScoreGameMatch, ScoreRound } from "../../types/scoreGame";
-import { blankRound, recalculateRound, shownBidHit, shownBonus, withPlayers } from "./matchEditing";
-import { formatMatchDate, getMatchTotals, getMatchWinners, isMatchFinished } from "./model";
+import { blankRound, loveLetterScores, recalculateRound, shownBidHit, shownBonus, withPlayers } from "./matchEditing";
+import { formatMatchDate, getLoveLetterRoundWinner, getLoveLetterTarget, getMatchTotals, getMatchWinners,
+    isMatchFinished, loveLetterMaxPlayers } from "./model";
 import { MatchSummary } from "./MatchSummary";
 import "./ScoreGamePage.css";
 
-function PlayerPicker({ players, ids, onChange }: { players: Player[]; ids: string[]; onChange: (ids: string[]) => void }) {
+function PlayerPicker({ players, ids, onChange, maxPlayers = Infinity, disabled = false }: {
+    players: Player[]; ids: string[]; onChange: (ids: string[]) => void; maxPlayers?: number; disabled?: boolean;
+}) {
     return (
         <div className="player-picker">
-            {players.map((player) => (
-                <button className="player-pick" type="button" aria-pressed={ids.includes(player.id)} key={player.id}
-                    onClick={() => onChange(ids.includes(player.id) ? ids.filter((id) => id !== player.id) : [...ids, player.id])}>
-                    <img src={player.avatar} alt="" />
-                    <span>{player.name}</span>
-                </button>
-            ))}
+            {players.map((player) => {
+                const selected = ids.includes(player.id);
+                return (
+                    <button className="player-pick" type="button" aria-pressed={selected} key={player.id}
+                        disabled={disabled || (!selected && ids.length >= maxPlayers)}
+                        onClick={() => onChange(selected ? ids.filter((id) => id !== player.id) : [...ids, player.id])}>
+                        <img src={player.avatar} alt="" />
+                        <span>{player.name}</span>
+                    </button>
+                );
+            })}
         </div>
     );
 }
@@ -28,12 +35,16 @@ function NewMatch({ game, players, onStart }: { game: Game; players: Player[]; o
     const [starting, setStarting] = useState(false);
     const [error, setError] = useState("");
     const [draft, setDraft] = useState<ScoreGameMatch | null>(null);
-    const ids = chosen ?? players.map((player) => player.id);
+    const loveLetter = game.id === "love-letter";
+    const ids = chosen ?? (loveLetter ? [] : players.map((player) => player.id));
+    const maxPlayers = loveLetter ? loveLetterMaxPlayers : Infinity;
+    const canStart = ids.length >= 2 && ids.length <= maxPlayers;
+    const target = loveLetter ? getLoveLetterTarget(ids.length) : undefined;
     const skullKing = game.id === "skull-king";
 
     async function start(event: React.FormEvent) {
         event.preventDefault();
-        if (starting || ids.length < 2) return;
+        if (starting || !canStart) return;
         setStarting(true);
         setError("");
         const match: ScoreGameMatch = draft ?? {
@@ -41,7 +52,7 @@ function NewMatch({ game, players, onStart }: { game: Game; players: Player[]; o
             createdAt: new Date().toISOString(),
             playerIds: ids,
             rounds: [blankRound(ids, skullKing)],
-            ...(skullKing ? { gameMode: "skull-king" } : {}),
+            ...(game.id === "skull-king" || game.id === "love-letter" ? { gameMode: game.id } : {}),
         };
         setDraft(match);
         try {
@@ -56,13 +67,14 @@ function NewMatch({ game, players, onStart }: { game: Game; players: Player[]; o
     return (
         <form className="setup-panel surface" onSubmit={(event) => void start(event)}>
             <h2>Nova partida</h2>
-            <p>Tria almenys dos jugadors.</p>
-            <PlayerPicker players={players} ids={ids} onChange={(next) => {
+            <p>{target ? `Guanya qui arribi a ${target} rondes guanyades.`
+                : loveLetter ? "Tria entre 2 i 6 jugadors." : "Tria almenys dos jugadors."}</p>
+            <PlayerPicker players={players} ids={ids} maxPlayers={maxPlayers} disabled={starting} onChange={(next) => {
                 setChosen(next);
                 setDraft(null);
             }} />
             {error && <p className="error-message" role="alert">{error}</p>}
-            <button type="submit" className="control primary" disabled={starting || ids.length < 2}>
+            <button type="submit" className="control primary" disabled={starting || !canStart}>
                 {starting ? "Creant partida…" : `Comença amb ${ids.length} jugadors`}
             </button>
         </form>
@@ -104,11 +116,15 @@ function ScoreInput({ player, value, onChange, label, step = 1, min = -Infinity,
     );
 }
 
-function RoundEditor({ players, round, number, skullKing, onChange, onViewPhoto }: {
-    players: Player[]; round: ScoreRound; number: number; skullKing: boolean;
+function RoundEditor({ players, round, number, mode, onChange, onViewPhoto }: {
+    players: Player[]; round: ScoreRound; number: number; mode?: ScoreGameMatch["gameMode"];
     onChange: (change: (current: ScoreRound) => ScoreRound) => void;
     onViewPhoto: (player: Player) => void;
 }) {
+    const skullKing = mode === "skull-king";
+    const loveLetter = mode === "love-letter";
+    const playerIds = players.map((player) => player.id);
+    const winner = loveLetter ? getLoveLetterRoundWinner(round, playerIds) : undefined;
     return (
         <ul className="score-rows">
             {players.map((player) => {
@@ -117,7 +133,8 @@ function RoundEditor({ players, round, number, skullKing, onChange, onViewPhoto 
                 const hit = shownBidHit(round, id);
                 return (
                     <li key={id} className={`score-row surface${skullKing ? " skull-row" : ""}`}
-                        data-bid-result={skullKing && hit !== undefined ? (hit ? "hit" : "miss") : undefined}>
+                        data-bid-result={skullKing && hit !== undefined ? (hit ? "hit" : "miss") : undefined}
+                        data-round-winner={loveLetter && winner === id ? "true" : undefined}>
                         <button className="score-player" type="button" onClick={() => onViewPhoto(player)}
                             aria-label={`Amplia la foto de ${player.name}`}>
                             <img src={player.avatar} alt="" /><strong>{player.name}</strong>
@@ -151,6 +168,14 @@ function RoundEditor({ players, round, number, skullKing, onChange, onViewPhoto 
                                                 ...current, bonuses: { ...current.bonuses, [id]: value ?? 0 },
                                             }))} />
                                 </div>
+                        ) : loveLetter ? (
+                            <button className="control secondary round-winner-button" type="button"
+                                aria-label={`Marca ${player.name} com a guanyador de la ronda`} aria-pressed={winner === id}
+                                onClick={() => {
+                                    if (winner !== id) onChange((current) => ({ ...current, scores: loveLetterScores(playerIds, id) }));
+                                }}>
+                                {winner === id ? "Guanyada" : "Guanya"}
+                            </button>
                         ) : (
                             <ScoreInput player={player} value={round.scores[id] ?? null} label="Punts"
                                 onChange={(value) => onChange((current) => ({
@@ -164,10 +189,9 @@ function RoundEditor({ players, round, number, skullKing, onChange, onViewPhoto 
     );
 }
 
-function MatchStandings({ match, players, highestWins }: {
-    match: SavedMatch; players: Player[]; highestWins: boolean;
-}) {
+function MatchStandings({ match, players }: { match: SavedMatch; players: Player[] }) {
     const totals = getMatchTotals(match);
+    const highestWins = match.gameMode === "skull-king" || match.gameMode === "love-letter";
     const entries = players.map((player) => ({
         player,
         score: match.rounds.some((round) => typeof round.scores[player.id] === "number") ? totals[player.id] : null,
@@ -192,7 +216,8 @@ function MatchStandings({ match, players, highestWins }: {
                             <span className="standing-place">{place ?? "—"}</span>
                             <strong>{player.name}</strong>
                             <span className="standing-label">{state === "leader" ? "Al davant" : state === "last" ? "Al darrere" : ""}</span>
-                            <strong>{score === null ? "—" : `${score} pts`}</strong>
+                            <strong>{score === null ? "—" : match.gameMode === "love-letter"
+                                ? `${score} ${score === 1 ? "ronda" : "rondes"}` : `${score} pts`}</strong>
                         </li>
                     );
                 })}
@@ -210,11 +235,13 @@ function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
     const [error, setError] = useState("");
     const [deleting, setDeleting] = useState(false);
     const skullKing = game.id === "skull-king";
+    const loveLetter = game.id === "love-letter";
     const round = match.rounds.find((item) => item.id === selectedRound) ?? match.rounds.at(-1);
     const index = round ? match.rounds.indexOf(round) : -1;
     const finished = isMatchFinished(match, game.scoreLimit);
     const participants = match.playerIds.flatMap((id) => players.find((player) => player.id === id) ?? []);
     const canAddRound = !finished && (!skullKing || match.rounds.length < game.scoreLimit);
+    const pendingRound = loveLetter && match.rounds.some((item) => !getLoveLetterRoundWinner(item, match.playerIds));
     const update = (change: (current: ScoreGameMatch) => ScoreGameMatch) => store.updateMatch(match, change);
 
     useEffect(() => {
@@ -224,7 +251,8 @@ function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
     function addRound() {
         const next = blankRound(match.playerIds, skullKing);
         update((current) => {
-            if (isMatchFinished(current, game.scoreLimit) || (skullKing && current.rounds.length >= game.scoreLimit)) return current;
+            if (isMatchFinished(current, game.scoreLimit) || (skullKing && current.rounds.length >= game.scoreLimit) ||
+                (loveLetter && current.rounds.some((item) => !getLoveLetterRoundWinner(item, current.playerIds)))) return current;
             return { ...current, rounds: [...current.rounds, next] };
         });
         setSelectedRound(next.id);
@@ -282,8 +310,9 @@ function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
                 ) : <p>Encara no hi ha rondes.</p>}
             </div>
 
+            {loveLetter && !finished && <p className="round-goal">Objectiu: {getLoveLetterTarget(match.playerIds.length)} rondes guanyades.</p>}
             {round && (
-                <RoundEditor key={round.id} players={participants} round={round} number={index + 1} skullKing={skullKing}
+                <RoundEditor key={round.id} players={participants} round={round} number={index + 1} mode={match.gameMode}
                     onViewPhoto={onViewPhoto}
                     onChange={(change) => update((current) => ({
                         ...current,
@@ -294,7 +323,7 @@ function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
                         }),
                     }))} />
             )}
-            <MatchStandings match={match} players={participants} highestWins={skullKing} />
+            <MatchStandings match={match} players={participants} />
             <details className="match-options surface">
                 <summary>Opcions de la partida</summary>
                 <div className="options-actions">
@@ -304,7 +333,8 @@ function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
                 </div>
                 {roster && (
                     <div className="roster-form">
-                        <PlayerPicker players={players} ids={roster} onChange={setRoster} />
+                        <PlayerPicker players={players} ids={roster} onChange={setRoster}
+                            maxPlayers={loveLetter ? loveLetterMaxPlayers : undefined} />
                         <button className="control primary" type="button" disabled={roster.length < 2}
                             onClick={() => { update((current) => withPlayers(current, roster)); setRoster(null); }}>Desa els jugadors</button>
                     </div>
@@ -312,8 +342,9 @@ function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
                 {error && <p className="error-message" role="alert">{error}</p>}
             </details>
             <div className="match-bottom">
-                <span role="status">{store.pendingMatches ? "Desant…" : store.saveError ? "Revisa els canvis" : finished ? "Partida acabada" : ""}</span>
-                {canAddRound && <button className="control primary" type="button" onClick={addRound}>Següent ronda</button>}
+                <span role="status">{store.pendingMatches ? "Desant…" : store.saveError ? "Revisa els canvis"
+                    : finished ? "Partida acabada" : pendingRound ? "Marca qui ha guanyat les rondes pendents." : ""}</span>
+                {canAddRound && <button className="control primary" type="button" onClick={addRound} disabled={pendingRound}>Següent ronda</button>}
             </div>
         </section>
     );

@@ -14,5 +14,5 @@ export type ScoreGameMatch = {
     createdAt: string;
     playerIds: string[];
     rounds: ScoreRound[];
-    gameMode?: "skull-king";
+    gameMode?: "skull-king" | "love-letter";
 };

@@ -1,6 +1,35 @@
 import type { Player } from "./player.ts";
 import type { ScoreGameMatch, ScoreRound } from "./scoreGame.ts";
 
+const loveLetterTargets = [6, 5, 4, 3, 3];
+export const loveLetterMaxPlayers = loveLetterTargets.length + 1;
+
+export function getLoveLetterTarget(playerCount: number): number | undefined {
+    return loveLetterTargets[playerCount - 2];
+}
+
+export function getLoveLetterRoundWinner(round: ScoreRound, playerIds: string[]): string | undefined {
+    const winners = playerIds.filter((id) => round.scores[id] === 1);
+    if (winners.length !== 1 || !playerIds.every((id) => round.scores[id] === (id === winners[0] ? 1 : 0))) {
+        return undefined;
+    }
+    return winners[0];
+}
+
+function getLoveLetterWinner(match: ScoreGameMatch) {
+    const target = getLoveLetterTarget(match.playerIds.length);
+    if (!target) return undefined;
+    const wins = new Map<string, number>();
+    for (const round of match.rounds) {
+        const winner = getLoveLetterRoundWinner(round, match.playerIds);
+        if (!winner) return undefined;
+        const total = (wins.get(winner) ?? 0) + 1;
+        if (total >= target) return winner;
+        wins.set(winner, total);
+    }
+    return undefined;
+}
+
 export function getMatchTotals(match: ScoreGameMatch): Record<string, number> {
     return Object.fromEntries(
         match.playerIds.map((playerId) => [
@@ -12,6 +41,7 @@ export function getMatchTotals(match: ScoreGameMatch): Record<string, number> {
 
 export function isMatchFinished(match: ScoreGameMatch, scoreLimit = 100): boolean {
     if (match.rounds.length === 0 || match.playerIds.length === 0) return false;
+    if (match.gameMode === "love-letter") return getLoveLetterWinner(match) !== undefined;
 
     if (match.gameMode === "skull-king") {
         return match.rounds.length === 10 && match.rounds.every((round) =>
@@ -36,6 +66,10 @@ export function getMatchWinners(
     players: Player[],
     scoreLimit = 100,
 ): Player[] {
+    if (match.gameMode === "love-letter") {
+        const winner = getLoveLetterWinner(match);
+        return players.filter((player) => player.id === winner);
+    }
     if (!isMatchFinished(match, scoreLimit)) return [];
 
     const totals = getMatchTotals(match);

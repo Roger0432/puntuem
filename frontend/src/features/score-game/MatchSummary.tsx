@@ -46,6 +46,7 @@ export function MatchSummary({ match, players, scoreLimit }: {
     const [selected, setSelected] = useState<string | null>(null);
     const winners = getMatchWinners(match, players, scoreLimit);
     const lastRound = match.rounds.length;
+    const loveLetter = match.gameMode === "love-letter";
     const { series, axis } = chartData(match, players);
     const x = (round: number) => plot.left + round * (plot.right - plot.left) / lastRound;
     const y = (score: number) => plot.bottom - (score - axis.low) * (plot.bottom - plot.top) / (axis.high - axis.low);
@@ -65,8 +66,9 @@ export function MatchSummary({ match, players, scoreLimit }: {
                 </p>
             )}
             <figure className="match-chart">
-                <figcaption>Punts acumulats per ronda</figcaption>
-                <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Evolució dels punts acumulats dels jugadors">
+                <figcaption>{loveLetter ? "Rondes guanyades acumulades" : "Punts acumulats per ronda"}</figcaption>
+                <svg viewBox={`0 0 ${width} ${height}`} role="img"
+                    aria-label={loveLetter ? "Evolució de les rondes guanyades" : "Evolució dels punts acumulats dels jugadors"}>
                     {axis.ticks.map((score) => (
                         <g key={score} className={score === 0 ? "chart-zero" : undefined}>
                             <line x1={plot.left} x2={plot.right} y1={y(score)} y2={y(score)} />
@@ -87,7 +89,7 @@ export function MatchSummary({ match, players, scoreLimit }: {
                                 {(selected ? (active ? values.map((value, round) => ({ value, round })) : [])
                                     : [{ value: values[lastRound], round: lastRound }]).map(({ value, round }) => (
                                     <circle key={round} cx={x(round)} cy={y(value)} r={active ? 3.2 : 2.7}>
-                                        <title>{player.name} · {value} punts</title>
+                                        <title>{player.name} · {value} {loveLetter ? "rondes" : "punts"}</title>
                                     </circle>
                                 ))}
                             </g>
@@ -105,9 +107,9 @@ export function MatchSummary({ match, players, scoreLimit }: {
                 </div>
             </figure>
             <details className="summary-details">
-                <summary>Veure punts per ronda</summary>
+                <summary>{loveLetter ? "Veure victòries per ronda" : "Veure punts per ronda"}</summary>
                 <div className="summary-table">
-                    <table aria-label="Punts acumulats per jugador i ronda">
+                    <table aria-label={loveLetter ? "Rondes guanyades acumulades per jugador" : "Punts acumulats per jugador i ronda"}>
                         <thead><tr><th scope="col">Jugador</th>
                             {match.rounds.map((round, index) => <th scope="col" key={round.id}>R{index + 1}</th>)}
                         </tr></thead>

@@ -1,6 +1,6 @@
 .library-page { max-width: 750px; margin-inline: auto; }
 .library-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-.library-heading h1 { margin: 0; font: 600 clamp(2.2rem, 6vw, 3.3rem)/1 Georgia, serif; letter-spacing: -.055em; }
+.library-heading h1 { margin: 0; font: 600 var(--section-title-size)/1.1 Georgia, serif; letter-spacing: -.035em; }
 .library-list { display: grid; gap: 7px; padding: 0; margin: 0; list-style: none; }
 .library-game { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 10px 9px 13px; }
 .library-game h2 { margin: 0; font-size: 1.07rem; overflow-wrap: anywhere; }

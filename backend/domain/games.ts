@@ -1,4 +1,4 @@
-export const gameIds = ["skull-king", "skyjo", "toma-6"] as const;
+export const gameIds = ["skull-king", "skyjo", "toma-6", "love-letter"] as const;
 export type GameId = (typeof gameIds)[number];
 
 export type Game = {
@@ -38,5 +38,14 @@ export const games: Game[] = [
         available: true,
         scoreLimit: 66,
         summary: "Evita recollir files amb caps de bou, que sumen punts de penalització. La partida s'acaba quan algú arriba als 66 punts. Guanya qui n'ha acumulat menys.",
+    },
+    {
+        id: "love-letter",
+        name: "Love Letter",
+        category: "Cartes",
+        cover: "/game-covers/love-letter.jpg",
+        available: true,
+        scoreLimit: 6,
+        summary: "Guanya el primer jugador que arriba a l'objectiu de rondes guanyades.",
     },
 ];

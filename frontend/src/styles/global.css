@@ -11,6 +11,7 @@
     --ink: #192b27;
     --green: #214f3f;
     --line: #e8e9e1;
+    --section-title-size: clamp(1.45rem, 3.5vw, 2rem);
 }
 
 * {
@@ -194,6 +195,7 @@ input:focus-visible {
 
 .control { cursor: pointer; font-weight: 650; }
 .control:disabled { cursor: default; opacity: .53; }
+.control.icon-add { width: 44px; padding: 0; font-size: 1.6rem; font-weight: 500; line-height: 1; }
 .control.primary { border-color: var(--button); background: var(--button); color: var(--on-button); }
 .control.danger, .error-message { color: var(--danger); }
 .profile-name-field input { width: 100%; }

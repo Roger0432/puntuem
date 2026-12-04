@@ -34,7 +34,7 @@ app.use("/api/library", libraryRouter);
 
 const matchColumns = `id, game_id AS "gameId", created_at AS "createdAt",
     player_ids AS "playerIds", rounds, revision,
-    CASE WHEN game_id = 'skull-king' THEN 'skull-king' END AS "gameMode"`;
+    CASE WHEN game_id IN ('skull-king', 'love-letter') THEN game_id END AS "gameMode"`;
 const playerColumns = "id, name, avatar, revision";
 
 function avatarPath(id: string, revision: number) {

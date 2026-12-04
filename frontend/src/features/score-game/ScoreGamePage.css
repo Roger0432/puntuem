@@ -24,8 +24,8 @@
 
 .score-game-page h1 {
     margin: 0;
-    font: 600 clamp(2.15rem, 6vw, 3.65rem)/1.07 Georgia, serif;
-    letter-spacing: -.055em;
+    font: 600 var(--section-title-size)/1.1 Georgia, serif;
+    letter-spacing: -.035em;
 }
 
 .score-game-page h2 { margin: 0; font-size: 1.15rem; }
@@ -56,6 +56,7 @@
     cursor: pointer;
 }
 .player-pick span { min-width: 0; overflow-wrap: anywhere; }
+.player-pick:disabled { opacity: .55; cursor: default; }
 .player-pick[aria-pressed="true"] { border-color: var(--score-action); background: var(--score-action); color: var(--on-score-action); font-weight: 650; }
 .player-pick img, .score-player img { width: 27px; height: 27px; flex: none; border-radius: 50%; object-fit: cover; background: var(--soft); }
 .match-list { display: grid; gap: 7px; margin-top: 22px; }
@@ -78,13 +79,16 @@
 .tile-result span { margin-left: 4px; }
 .page-content.match-content { padding-top: 12px; }
 .match-editor .game-topline { justify-content: flex-start; margin-bottom: 8px; }
-.match-editor .game-topline h1 { font-size: clamp(1.45rem, 5vw, 2.2rem); }
+.match-editor .game-topline h1 { font-size: clamp(1.35rem, 3.5vw, 1.75rem); }
 .match-back { flex: 0 0 44px; }
 
 .round-controls { display: flex; gap: 7px; margin: 14px 0 8px; }
 .round-controls select { flex: 1; font-weight: 700; text-align: center; }
 .score-rows { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .score-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 6px 8px; }
+.score-game-page .score-row[data-round-winner="true"] { border-color: var(--leader-line); background: var(--leader-bg); }
+.round-winner-button.control[aria-pressed="true"] { border-color: var(--leader-line); color: var(--leader-ink); }
+.round-goal { margin: 4px 0 8px; color: var(--muted); font-size: .86rem; }
 .score-player {
     display: flex; min-width: 0; min-height: 35px; align-items: center; gap: 7px;
     padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit;

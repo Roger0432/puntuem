@@ -112,9 +112,9 @@ export function LibraryPage({ players }: { players: Player[] }) {
         <section className="library-page" aria-labelledby="library-title">
             <header className="library-heading">
                 <h1 id="library-title">Ludoteca</h1>
-                <button className="control primary" type="button" disabled={!games}
+                <button className="control primary icon-add" type="button" disabled={!games} aria-label="Afegeix un joc"
                     onClick={() => setEditing({ id: crypto.randomUUID(), name: "", ownerIds: [] })}>
-                    + Afegeix un joc
+                    <span aria-hidden="true">+</span>
                 </button>
             </header>
             {error && (
