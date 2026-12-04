@@ -6,8 +6,10 @@ import type { AppStore } from "../../data/useAppData";
 import type { Player } from "../../types/player";
 import type { ScoreGameMatch, ScoreRound } from "../../types/scoreGame";
 import { blankRound, loveLetterScores, recalculateRound, shownBidHit, shownBonus, withPlayers } from "./matchEditing";
-import { formatMatchDate, getLoveLetterRoundWinner, getLoveLetterTarget, getMatchTotals, getMatchWinners,
-    isMatchFinished, loveLetterMaxPlayers } from "./model";
+import {
+    formatMatchDate, getLoveLetterRoundWinner, getLoveLetterTarget, getMatchTotals, getMatchWinners,
+    isMatchFinished, loveLetterMaxPlayers
+} from "./model";
 import { MatchResult } from "./MatchResult";
 import { SevenWondersEditor } from "./SevenWondersEditor";
 import "./ScoreGamePage.css";
@@ -96,19 +98,19 @@ function ScoreInput({ player, value, onChange, label, step = 1, min = -Infinity,
             <label className="score-value">
                 {compact && <span aria-hidden="true">{label}</span>}
                 <input type="text" inputMode="numeric" placeholder="—" aria-label={`${label} de ${player.name}`}
-                value={draft ?? value ?? ""} onChange={(event) => setDraft(event.target.value)}
-                onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
-                onBlur={() => {
-                    if (draft === null) return;
-                    const text = draft.trim();
-                    const number = Number(text);
-                    if (text === "" && value !== null && min === -Infinity && step === 1) onChange(null);
-                    if (/^-?\d+$/.test(text) && Number.isSafeInteger(number) && number !== value &&
-                        number >= min && number <= max) {
-                        onChange(number);
-                    }
-                    setDraft(null);
-                }} />
+                    value={draft ?? value ?? ""} onChange={(event) => setDraft(event.target.value)}
+                    onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
+                    onBlur={() => {
+                        if (draft === null) return;
+                        const text = draft.trim();
+                        const number = Number(text);
+                        if (text === "" && value !== null && min === -Infinity && step === 1) onChange(null);
+                        if (/^-?\d+$/.test(text) && Number.isSafeInteger(number) && number !== value &&
+                            number >= min && number <= max) {
+                            onChange(number);
+                        }
+                        setDraft(null);
+                    }} />
             </label>
             <button type="button" disabled={numericValue >= max}
                 onClick={() => onChange(Math.max(min, numericValue + step))}
@@ -142,33 +144,33 @@ function RoundEditor({ players, round, number, mode, onChange, onViewPhoto }: {
                         </button>
                         {skullKing && <strong className="skull-round-points">{round.scores[id] ?? "—"} <small>pts</small></strong>}
                         {skullKing ? (
-                                <div className="skull-controls">
-                                        <ScoreInput player={player} value={bid} label="Aposta" min={0} max={number} compact
-                                            onChange={(value) => onChange((current) => {
-                                                const previousHit = shownBidHit(current, id);
-                                                return {
-                                                    ...current,
-                                                    bids: { ...current.bids, [id]: value ?? 0 },
-                                                    ...(previousHit !== undefined ? {
-                                                        bidHits: { ...current.bidHits, [id]: previousHit },
-                                                    } : {}),
-                                                };
-                                            })} />
-                                        <button className="hit-toggle" type="button" aria-label={`Encert de ${player.name}`}
-                                            aria-pressed={hit ?? "mixed"}
-                                            onClick={() => onChange((current) => ({
-                                                ...current,
-                                                bids: { ...current.bids, [id]: current.bids?.[id] ?? 0 },
-                                                bidHits: { ...current.bidHits, [id]: !shownBidHit(current, id) },
-                                            }))}>
-                                            <span aria-hidden="true">Encert</span>
-                                            {hit === undefined ? "—" : hit ? "Sí" : "No"}
-                                        </button>
-                                        <ScoreInput player={player} value={shownBonus(round, id)} label="Bonus" step={5} compact
-                                            onChange={(value) => onChange((current) => ({
-                                                ...current, bonuses: { ...current.bonuses, [id]: value ?? 0 },
-                                            }))} />
-                                </div>
+                            <div className="skull-controls">
+                                <ScoreInput player={player} value={bid} label="Aposta" min={0} max={number} compact
+                                    onChange={(value) => onChange((current) => {
+                                        const previousHit = shownBidHit(current, id);
+                                        return {
+                                            ...current,
+                                            bids: { ...current.bids, [id]: value ?? 0 },
+                                            ...(previousHit !== undefined ? {
+                                                bidHits: { ...current.bidHits, [id]: previousHit },
+                                            } : {}),
+                                        };
+                                    })} />
+                                <button className="hit-toggle" type="button" aria-label={`Encert de ${player.name}`}
+                                    aria-pressed={hit ?? "mixed"}
+                                    onClick={() => onChange((current) => ({
+                                        ...current,
+                                        bids: { ...current.bids, [id]: current.bids?.[id] ?? 0 },
+                                        bidHits: { ...current.bidHits, [id]: !shownBidHit(current, id) },
+                                    }))}>
+                                    <span aria-hidden="true">Encert</span>
+                                    {hit === undefined ? "—" : hit ? "Sí" : "No"}
+                                </button>
+                                <ScoreInput player={player} value={shownBonus(round, id)} label="Bonus" step={5} compact
+                                    onChange={(value) => onChange((current) => ({
+                                        ...current, bonuses: { ...current.bonuses, [id]: value ?? 0 },
+                                    }))} />
+                            </div>
                         ) : loveLetter ? (
                             <div className="round-winner-actions">
                                 {([1, 2] as const).map((points) => {
@@ -181,7 +183,7 @@ function RoundEditor({ players, round, number, mode, onChange, onViewPhoto }: {
                                                     ...current, scores: loveLetterScores(playerIds, id, points),
                                                 }));
                                             }}>
-                                            {points === 1 ? "+1" : "×2"}
+                                            {points === 1 ? "+1" : "+2"}
                                         </button>
                                     );
                                 })}
