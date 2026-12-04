@@ -2,15 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import type { SavedPlayer } from "../../../../backend/domain/contracts.ts";
 import type { Player, PlayerUpdate } from "../../../../backend/domain/player.ts";
 import { EditIcon } from "../../components/EditIcon";
+import { searchableName } from "../../data/searchableName";
 import { encodePhoto, photoAccept } from "./profilePhoto";
 import "./PlayersPage.css";
 
 type SavePlayer = (player: PlayerUpdate, revision?: number) => Promise<void>;
 type EditablePlayer = Player & { revision?: number };
-
-function searchableName(value: string) {
-    return value.trim().normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("ca");
-}
 
 function ProfileEditor({ player, onClose, onSave }: {
     player: EditablePlayer; onClose: () => void; onSave: SavePlayer;

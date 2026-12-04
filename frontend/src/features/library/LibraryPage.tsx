@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { LibraryGame, LibraryGameInput } from "../../../../backend/domain/contracts.ts";
 import type { Player } from "../../types/player";
 import { EditIcon } from "../../components/EditIcon";
+import { searchableName } from "../../data/searchableName";
 import { ApiError, getLibrary, removeLibraryGame, saveLibraryGame } from "../../data/api";
 import "./LibraryPage.css";
 
@@ -94,9 +95,12 @@ export function LibraryPage({ players }: { players: Player[] }) {
     const [error, setError] = useState("");
     const [reload, setReload] = useState(0);
     const [ownerId, setOwnerId] = useState("");
+    const [search, setSearch] = useState("");
     const sortedPlayers = players.toSorted((a, b) => a.name.localeCompare(b.name, "ca"));
     const owner = players.find((player) => player.id === ownerId);
-    const visibleGames = games?.filter((game) => !owner || game.ownerIds.includes(owner.id))
+    const query = searchableName(search);
+    const visibleGames = games?.filter((game) =>
+        (!owner || game.ownerIds.includes(owner.id)) && searchableName(game.name).includes(query))
         .sort((a, b) => Number(a.ownerIds.length === 0) - Number(b.ownerIds.length === 0) ||
             a.name.localeCompare(b.name, "ca")) ?? [];
 
@@ -122,6 +126,11 @@ export function LibraryPage({ players }: { players: Player[] }) {
                     <span aria-hidden="true">+</span>
                 </button>
             </header>
+            <label className="library-search">
+                <span className="visually-hidden">Cerca jocs pel nom</span>
+                <input type="search" value={search} placeholder="Cerca pel nom del joc"
+                    onChange={(event) => setSearch(event.target.value)} />
+            </label>
             <label className="library-filter">
                 <span>Filtra per jugador</span>
                 <select value={owner?.id ?? ""} onChange={(event) => setOwnerId(event.target.value)}>
@@ -139,7 +148,7 @@ export function LibraryPage({ players }: { players: Player[] }) {
             )}
             {!games && !error && <p role="status">S’està carregant la ludoteca…</p>}
             {games && visibleGames.length === 0 && <p className="library-empty" role="status">
-                {owner ? `${owner.name} no té cap joc registrat.` : "Encara no hi ha cap joc a la ludoteca."}
+                {query ? "No s’ha trobat cap joc." : owner ? `${owner.name} no té cap joc registrat.` : "Encara no hi ha cap joc a la ludoteca."}
             </p>}
             {visibleGames.length > 0 && (
                 <ul className="library-list">
