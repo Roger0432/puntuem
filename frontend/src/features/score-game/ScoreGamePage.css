@@ -123,11 +123,14 @@
 .score-control button:first-child { border-radius: 10px 0 0 10px; }
 .score-control button:last-child { border-radius: 0 10px 10px 0; }
 .skull-row { gap: 5px 8px; padding: 6px 8px; }
+.score-game-page .skull-row[data-bid-result="hit"] { border-color: var(--leader-line); background: var(--leader-bg); }
+.score-game-page .skull-row[data-bid-result="miss"] { border-color: var(--last-line); background: var(--last-bg); }
 .skull-round-points { min-width: 3.4rem; padding: 4px 6px; border-radius: 7px; color: var(--ink); background: var(--soft); text-align: right; }
 .skull-round-points small { color: var(--muted); font-weight: 500; }
 .skull-controls { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) clamp(62px, 23%, 116px) minmax(0, 1fr); gap: 6px; }
 .skull-controls .score-control { grid-template-columns: clamp(26px, 8vw, 44px) minmax(0, 1fr) clamp(26px, 8vw, 44px); font-size: 1rem; }
-.skull-controls .score-control button:not(:disabled) { background: var(--stepper); color: var(--on-stepper); border-color: var(--control-line); }
+.skull-controls .score-control button { background: var(--stepper); color: var(--on-stepper); border-color: var(--control-line); }
+.skull-controls .score-control button:disabled { color: color-mix(in srgb, var(--on-stepper) 55%, var(--stepper)); }
 .hit-toggle {
     display: grid;
     min-height: 44px;

@@ -1,4 +1,5 @@
 import type { GameId } from "./domain/games.ts";
+import type { LibraryGameInput } from "./domain/contracts.ts";
 import { maxProfilePhotoBytes, maxProfilePhotoSide } from "./domain/player.ts";
 import type { ScoreGameMatch, ScoreRound } from "./domain/scoreGame.ts";
 
@@ -11,6 +12,18 @@ export function isId(value: unknown): value is string {
         !Object.hasOwn(Object.prototype, value);
 }
 
+export function getRevision(header: string | undefined) {
+    const revision = Number(header?.match(/^"(\d+)"$/)?.[1]);
+    return Number.isSafeInteger(revision) && revision > 0 && revision <= 2147483647 ? revision : null;
+}
+
+export function parseLibraryGame(value: unknown): LibraryGameInput | null {
+    if (!isRecord(value) || !isId(value.id) || typeof value.name !== "string" ||
+        !Array.isArray(value.ownerIds) || !value.ownerIds.every(isId) ||
+        new Set(value.ownerIds).size !== value.ownerIds.length) return null;
+    const name = value.name.trim();
+    return name && name.length <= 80 ? { id: value.id, name, ownerIds: value.ownerIds } : null;
+}
 function isScoreRound(value: unknown, playerIds: string[]): value is ScoreRound {
     if (!isRecord(value) || !isId(value.id)) return false;
     const validMap = (map: unknown, validValue: (item: unknown) => boolean) =>

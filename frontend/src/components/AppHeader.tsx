@@ -25,6 +25,9 @@ export function AppHeader({ page, dark, onToggleTheme }: AppHeaderProps) {
                 <a className={`nav-link ${page === "players" ? "active" : ""}`} href="#jugadors" aria-current={page === "players" ? "page" : undefined}>
                     Jugadors
                 </a>
+                <a className={`nav-link ${page === "library" ? "active" : ""}`} href="#ludoteca" aria-current={page === "library" ? "page" : undefined}>
+                    Ludoteca
+                </a>
             </nav>
             <button type="button" className="theme-switch" role="switch" aria-label="Mode fosc"
                 aria-checked={dark} onClick={onToggleTheme}>

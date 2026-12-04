@@ -4,6 +4,7 @@ import { AppHeader } from "./components/AppHeader";
 import { games as initialGames } from "./data/games";
 import { useAppData } from "./data/useAppData";
 import { GamesPage } from "./features/games/GamesPage";
+import { LibraryPage } from "./features/library/LibraryPage";
 import { PlayersPage } from "./features/players/PlayersPage";
 import { RankingPage } from "./features/ranking/RankingPage";
 import { getGlobalRanking } from "./features/ranking/model";
@@ -14,6 +15,7 @@ import type { Player } from "./types/player";
 function pageFromHash(): Page {
     if (window.location.hash === "#ranking") return "ranking";
     if (window.location.hash === "#jugadors") return "players";
+    if (window.location.hash === "#ludoteca") return "library";
     return initialGames.find((game) => window.location.hash === `#${game.id}`)?.id ?? "games";
 }
 
@@ -79,6 +81,7 @@ function App() {
                 {page === "players" && data && (
                     <PlayersPage players={players} onViewPhoto={setSelectedPlayer} onSave={store.editPlayer} />
                 )}
+                {page === "library" && data && <LibraryPage players={players} />}
                 {ranking && <RankingPage players={ranking.rankedPlayers} wins={ranking.wins} onViewPhoto={setSelectedPlayer} />}
             </main>
             {selectedPlayer && <AvatarLightbox player={selectedPlayer} onClose={() => setSelectedPlayer(null)} />}

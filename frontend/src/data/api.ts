@@ -1,4 +1,4 @@
-import type { AppData, SavedMatch, SavedPlayer } from "../../../backend/domain/contracts.ts";
+import type { AppData, LibraryGame, LibraryGameInput, SavedMatch, SavedPlayer } from "../../../backend/domain/contracts.ts";
 import type { GameId } from "./games";
 import type { ScoreGameMatch } from "../types/scoreGame";
 import type { PlayerUpdate } from "../../../backend/domain/player.ts";
@@ -68,4 +68,20 @@ export async function savePlayer(profile: PlayerUpdate, revision?: number) {
         headers: revision ? { "If-Match": `"${revision}"` } : {},
     });
     return withAvatarOrigin(saved);
+}
+
+export function getLibrary(signal?: AbortSignal) {
+    return request<LibraryGame[]>("/library", { signal });
+}
+
+export function saveLibraryGame(game: LibraryGameInput, revision?: number) {
+    return request<LibraryGame>(revision ? `/library/${game.id}` : "/library", {
+        method: revision ? "PUT" : "POST",
+        headers: revision ? { "If-Match": `"${revision}"` } : {},
+        body: JSON.stringify(game),
+    });
+}
+
+export function removeLibraryGame(id: string, revision: number) {
+    return request<void>(`/library/${id}`, { method: "DELETE", headers: { "If-Match": `"${revision}"` } });
 }

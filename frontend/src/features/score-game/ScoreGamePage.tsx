@@ -116,7 +116,8 @@ function RoundEditor({ players, round, number, skullKing, onChange, onViewPhoto 
                 const bid = round.bids?.[id] ?? 0;
                 const hit = shownBidHit(round, id);
                 return (
-                    <li key={id} className={`score-row surface${skullKing ? " skull-row" : ""}`}>
+                    <li key={id} className={`score-row surface${skullKing ? " skull-row" : ""}`}
+                        data-bid-result={skullKing && hit !== undefined ? (hit ? "hit" : "miss") : undefined}>
                         <button className="score-player" type="button" onClick={() => onViewPhoto(player)}
                             aria-label={`Amplia la foto de ${player.name}`}>
                             <img src={player.avatar} alt="" /><strong>{player.name}</strong>

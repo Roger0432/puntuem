@@ -1,0 +1,23 @@
+.library-page { max-width: 750px; margin-inline: auto; }
+.library-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.library-heading h1 { margin: 0; font: 600 clamp(2.2rem, 6vw, 3.3rem)/1 Georgia, serif; letter-spacing: -.055em; }
+.library-list { display: grid; gap: 7px; padding: 0; margin: 0; list-style: none; }
+.library-game { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 10px 9px 13px; }
+.library-game h2 { margin: 0; font-size: 1.07rem; overflow-wrap: anywhere; }
+.library-game p { margin: 3px 0 0; color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
+.library-empty { margin: 0; color: var(--muted); }
+.library-dialog { width: min(460px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 0; border: 1px solid var(--frame-line); border-radius: 17px; color: var(--ink); background: var(--surface); }
+.library-dialog::backdrop { background: #101015aa; }
+.library-form { display: grid; gap: 13px; padding: 15px; }
+.library-form h2 { margin: 0; font: 600 1.5rem/1.1 Georgia, serif; }
+.library-form p { margin: 0; }
+.library-name-field { display: grid; gap: 5px; font-weight: 650; }
+.library-name-field input { width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid var(--control-line); border-radius: 9px; background: var(--field); color: var(--ink); font: inherit; }
+.library-people { min-width: 0; padding: 0; margin: 0; border: 0; }
+.library-people legend { margin-bottom: 5px; padding: 0; font-weight: 650; }
+.library-people-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.library-people label { display: flex; min-height: 44px; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; cursor: pointer; }
+.library-people label:has(input:checked) { border-color: var(--control-line); background: var(--soft); }
+.library-people input { flex: 0 0 auto; margin: 1px; width: 16px; height: 16px; }
+.library-editor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.library-editor-actions .danger { margin-right: auto; }

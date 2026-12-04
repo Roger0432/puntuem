@@ -7,6 +7,10 @@ import "./PlayersPage.css";
 type SavePlayer = (player: PlayerUpdate, revision?: number) => Promise<void>;
 type EditablePlayer = Player & { revision?: number };
 
+function searchableName(value: string) {
+    return value.trim().normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("ca");
+}
+
 function ProfileEditor({ player, onClose, onSave }: {
     player: EditablePlayer; onClose: () => void; onSave: SavePlayer;
 }) {
@@ -90,7 +94,10 @@ export function PlayersPage({ players, onViewPhoto, onSave }: {
     onSave: SavePlayer;
 }) {
     const [editing, setEditing] = useState<EditablePlayer | null>(null);
-    const sorted = players.toSorted((first, second) => first.name.localeCompare(second.name, "ca"));
+    const [search, setSearch] = useState("");
+    const query = searchableName(search);
+    const visiblePlayers = players.filter((player) => searchableName(player.name).includes(query))
+        .sort((first, second) => first.name.localeCompare(second.name, "ca"));
 
     return (
         <section className="players-page" id="jugadors" aria-labelledby="players-title">
@@ -101,8 +108,13 @@ export function PlayersPage({ players, onViewPhoto, onSave }: {
                     + Afegeix
                 </button>
             </header>
+            <label className="players-search">
+                <span className="visually-hidden">Cerca jugadors pel nom</span>
+                <input type="search" value={search} placeholder="Cerca per nom"
+                    onChange={(event) => setSearch(event.target.value)} />
+            </label>
             <ul className="profiles-grid">
-                {sorted.map((player) => (
+                {visiblePlayers.map((player) => (
                     <li className="profile-card" key={player.id}>
                         <button className="profile-portrait" type="button" onClick={() => onViewPhoto(player)}
                             aria-label={`Amplia la foto de ${player.name}`}>
@@ -114,6 +126,7 @@ export function PlayersPage({ players, onViewPhoto, onSave }: {
                     </li>
                 ))}
             </ul>
+            {query && visiblePlayers.length === 0 && <p className="players-no-results" role="status">No s’ha trobat cap jugador.</p>}
             {editing && <ProfileEditor key={editing.id} player={editing} onSave={onSave} onClose={() => setEditing(null)} />}
         </section>
     );

@@ -16,6 +16,20 @@ CREATE TABLE IF NOT EXISTS player_photos (
     image bytea NOT NULL CHECK (octet_length(image) BETWEEN 5 AND 358400)
 );
 
+CREATE TABLE IF NOT EXISTS library_games (
+    id text PRIMARY KEY,
+    name text NOT NULL CHECK (char_length(btrim(name)) BETWEEN 1 AND 80),
+    revision integer NOT NULL DEFAULT 1
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS library_game_name_idx ON library_games (lower(name));
+
+CREATE TABLE IF NOT EXISTS library_owners (
+    game_id text NOT NULL REFERENCES library_games(id) ON DELETE CASCADE,
+    player_id text NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    PRIMARY KEY (game_id, player_id)
+);
+
 CREATE TABLE IF NOT EXISTS matches (
     game_id text NOT NULL REFERENCES games(id),
     id text NOT NULL,

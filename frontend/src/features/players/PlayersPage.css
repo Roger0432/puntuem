@@ -1,6 +1,12 @@
 .players-page { max-width: 860px; margin-inline: auto; }
 .profiles-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .profiles-heading h1 { margin: 0; font: 600 clamp(2.2rem, 6vw, 3.3rem)/1 Georgia, serif; letter-spacing: -.055em; }
+.players-search { display: block; margin-bottom: 12px; }
+.players-search input {
+    width: 100%; min-height: 44px; padding: 7px 12px; border: 1px solid var(--control-line);
+    border-radius: 11px; background: var(--field); color: var(--ink); font: inherit;
+}
+.players-search input::placeholder, .players-no-results { color: var(--muted); }
 .profiles-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(142px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
 .profile-card {
     display: grid;

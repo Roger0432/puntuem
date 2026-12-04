@@ -127,7 +127,7 @@
     }
 }
 
-@media (max-width: 400px) {
+@media (max-width: 480px) {
     .site-header {
         height: auto;
         min-height: 68px;

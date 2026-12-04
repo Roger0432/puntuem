@@ -6,7 +6,8 @@ import { gameIds } from "./domain/games.ts";
 import type { GameId } from "./domain/games.ts";
 import type { Player } from "./domain/player.ts";
 import { getMatchWinners, isMatchFinished } from "./domain/scoring.ts";
-import { isId, parseMatch, parseProfile } from "./validation.ts";
+import { getRevision, isId, parseMatch, parseProfile } from "./validation.ts";
+import { libraryRouter } from "./library.ts";
 
 const app = express();
 app.disable("x-powered-by");
@@ -29,6 +30,7 @@ app.use("/api", (request, response, next) => {
     next();
 });
 app.use(express.json({ limit: "1mb" }));
+app.use("/api/library", libraryRouter);
 
 const matchColumns = `id, game_id AS "gameId", created_at AS "createdAt",
     player_ids AS "playerIds", rounds, revision,
@@ -125,11 +127,6 @@ app.put("/api/players/:id", async (request, response) => {
     );
     response.status(player ? 200 : 409).json(player ?? { error: "Algú ha canviat aquest perfil. Torna'l a obrir per editar-lo." });
 });
-
-function getRevision(header: string | undefined) {
-    const revision = Number(header?.match(/^"(\d+)"$/)?.[1]);
-    return Number.isSafeInteger(revision) && revision > 0 ? revision : null;
-}
 
 function isGameId(value: string): value is GameId {
     return gameIds.some((id) => id === value);

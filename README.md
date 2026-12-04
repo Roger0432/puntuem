@@ -2,6 +2,8 @@
 
 Marcador en català per a Skyjo, Toma 6 i Skull King. Els perfils, les partides i el rànquing es comparteixen a través d'una API Express amb PostgreSQL. L'aplicació permet editar els perfils i el marcador sense iniciar sessió.
 
+La Ludoteca registra els jocs físics de la colla i qui en té una còpia. És una llista editable, independent del catàleg de jocs amb marcador.
+
 ## Desenvolupament
 
 Amb Node.js 24, executa `npm run setup` a l'arrel per instal·lar les dependències dels dos projectes. `npm run dev` engega l'API i el frontend. El terminal mostra l'adreça de Vite. Si tens una instància anterior en marxa, tanca-la abans.

@@ -10,7 +10,6 @@ type RankingPageProps = {
 export function RankingPage({ players, wins, onViewPhoto }: RankingPageProps) {
     const first = players[0];
     const high = first ? wins[first.id] : 0;
-    const leader = high > 0 && !players.slice(1).some((player) => wins[player.id] === high) ? first : null;
     const number = new Intl.NumberFormat("ca");
 
     return (
@@ -19,19 +18,6 @@ export function RankingPage({ players, wins, onViewPhoto }: RankingPageProps) {
                 <h1 id="ranking-title">Rànquing</h1>
                 <p>Victòries en partides acabades</p>
             </header>
-            {leader && (
-                <div className="ranking-leader">
-                    <button className="leader-photo" type="button" onClick={() => onViewPhoto(leader)}
-                        aria-label={`Amplia la foto de ${leader.name}`}>
-                        <img src={leader.avatar} alt="" />
-                    </button>
-                    <div className="leader-info">
-                        <span>Al capdavant</span>
-                        <strong>{leader.name}</strong>
-                    </div>
-                    <div className="leader-total"><strong>{number.format(high)}</strong><span>{high === 1 ? "victòria" : "victòries"}</span></div>
-                </div>
-            )}
             {high === 0 && <p className="ranking-empty">Encara no s’ha acabat cap partida.</p>}
             {players.length > 0 && (
                 <ol className="ranking-table" aria-label="Classificació per victòries">
