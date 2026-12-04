@@ -12,8 +12,16 @@
 .calculator-total output { max-width: 100%; font-size: clamp(2.15rem, 8vw, 3.4rem); line-height: 1; font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .calculator-entry { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 6px; }
 .calculator-entry .control { font-size: 1.25rem; padding: 0; }
-.calculator-entry input { min-width: 0; min-height: 44px; padding: 7px; border: 1px solid var(--control-line); border-radius: 10px; background: var(--surface); color: var(--ink); text-align: center; font: inherit; }
+.calculator-entry output {
+    display: grid; min-width: 0; min-height: 44px; align-items: center; padding: 5px 8px;
+    border: 1px solid var(--control-line); border-radius: 10px; background: var(--field);
+    color: var(--ink); text-align: center; overflow-wrap: anywhere; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.calculator-keypad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.calculator-keypad .control { min-height: 45px; font-size: 1.15rem; background: var(--soft); }
+.calculator-keypad .keypad-utility { color: var(--muted); font-size: .98rem; }
+.calculator-keypad .control:active:not(:disabled) { background: var(--stepper); color: var(--on-stepper); }
 .calculator-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px; }
 .calculator-actions .primary { flex: 1 1 auto; }
 .calculator p { margin: 0; }
-.calculator-hint { color: var(--muted); font-size: .82rem; }

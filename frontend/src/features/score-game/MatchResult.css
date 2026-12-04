@@ -12,6 +12,6 @@
 .match-result-winners li { display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 .match-result-winners strong { font: 600 clamp(1.7rem, 7vw, 2.7rem)/1.07 Georgia, serif; }
 .match-result-winners li span { font-size: .9rem; }
-.match-result-photo { width: 64px; height: 64px; padding: 0; border: 2px solid var(--leader-line); border-radius: 50%; overflow: hidden; background: var(--surface); cursor: zoom-in; }
+.match-result-photo { width: clamp(112px, 30vw, 154px); aspect-ratio: 1; padding: 0; border: 2px solid var(--leader-line); border-radius: 50%; overflow: hidden; background: var(--surface); cursor: zoom-in; }
 .match-result-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .match-review { margin-top: 12px; }

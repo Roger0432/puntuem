@@ -33,12 +33,11 @@ function PlayerPicker({ players, ids, onChange, maxPlayers = Infinity, disabled 
 }
 
 function NewMatch({ game, players, onStart }: { game: Game; players: Player[]; onStart: (id: string, match: ScoreGameMatch) => Promise<void> }) {
-    const [chosen, setChosen] = useState<string[] | null>(null);
+    const [ids, setIds] = useState<string[]>([]);
     const [starting, setStarting] = useState(false);
     const [error, setError] = useState("");
     const [draft, setDraft] = useState<ScoreGameMatch | null>(null);
     const loveLetter = game.id === "love-letter";
-    const ids = chosen ?? (loveLetter ? [] : players.map((player) => player.id));
     const maxPlayers = loveLetter ? loveLetterMaxPlayers : Infinity;
     const canStart = ids.length >= 2 && ids.length <= maxPlayers;
     const target = loveLetter ? getLoveLetterTarget(ids.length) : undefined;
@@ -72,7 +71,7 @@ function NewMatch({ game, players, onStart }: { game: Game; players: Player[]; o
             <p>{target ? `Guanya qui arribi a ${target} punts.`
                 : loveLetter ? "Tria entre 2 i 6 jugadors." : "Tria almenys dos jugadors."}</p>
             <PlayerPicker players={players} ids={ids} maxPlayers={maxPlayers} disabled={starting} onChange={(next) => {
-                setChosen(next);
+                setIds(next);
                 setDraft(null);
             }} />
             {error && <p className="error-message" role="alert">{error}</p>}
