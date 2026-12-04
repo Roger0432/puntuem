@@ -86,6 +86,7 @@
 .score-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 6px 8px; }
 .score-game-page .score-row[data-round-winner="true"] { border-color: var(--leader-line); background: var(--leader-bg); }
 .round-winner-actions { display: flex; gap: 5px; }
+.winner-picker-title { padding: 4px 0 8px; }
 .round-winner-button.control { padding-inline: 8px; }
 .round-winner-button.control[aria-pressed="true"] { border-color: var(--leader-line); color: var(--on-button); background: var(--button); }
 .round-goal { margin: 4px 0 8px; color: var(--muted); font-size: .86rem; }

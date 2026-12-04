@@ -5,9 +5,9 @@ import type { Game } from "../../data/games";
 import type { AppStore } from "../../data/useAppData";
 import type { Player } from "../../types/player";
 import type { ScoreGameMatch, ScoreRound } from "../../types/scoreGame";
-import { applySkullKingDefaults, blankRound, loveLetterScores, recalculateRound, shownBidHit, shownBonus, withPlayers } from "./matchEditing";
+import { applySkullKingDefaults, awardedScores, blankRound, recalculateRound, shownBidHit, shownBonus, withPlayers } from "./matchEditing";
 import {
-    formatMatchDate, getLoveLetterRoundWinner, getLoveLetterTarget, getMatchTotals, getMatchWinners,
+    formatMatchDate, getAwardedRoundWinner, getLoveLetterRoundWinner, getLoveLetterTarget, getMatchTotals, getMatchWinners,
     isMatchFinished, loveLetterMaxPlayers
 } from "./model";
 import { MatchResult } from "./MatchResult";
@@ -126,8 +126,11 @@ function RoundEditor({ players, round, number, mode, onChange, onViewPhoto }: {
 }) {
     const skullKing = mode === "skull-king";
     const loveLetter = mode === "love-letter";
+    const bang = mode === "bang";
+    const winnerOnly = loveLetter || bang;
+    const awards = loveLetter ? [1, 2] as const : [1] as const;
     const playerIds = players.map((player) => player.id);
-    const winner = loveLetter ? getLoveLetterRoundWinner(round, playerIds) : undefined;
+    const winner = winnerOnly ? getAwardedRoundWinner(round, playerIds, loveLetter) : undefined;
     return (
         <ul className="score-rows">
             {players.map((player) => {
@@ -137,7 +140,7 @@ function RoundEditor({ players, round, number, mode, onChange, onViewPhoto }: {
                 return (
                     <li key={id} className={`score-row surface${skullKing ? " skull-row" : ""}`}
                         data-bid-result={skullKing && hit ? "hit" : undefined}
-                        data-round-winner={loveLetter && winner === id ? "true" : undefined}>
+                        data-round-winner={winnerOnly && winner === id ? "true" : undefined}>
                         <button className="score-player" type="button" onClick={() => onViewPhoto(player)}
                             aria-label={`Amplia la foto de ${player.name}`}>
                             <img src={player.avatar} alt="" /><strong>{player.name}</strong>
@@ -171,19 +174,20 @@ function RoundEditor({ players, round, number, mode, onChange, onViewPhoto }: {
                                         ...current, bonuses: { ...current.bonuses, [id]: value ?? 0 },
                                     }))} />
                             </div>
-                        ) : loveLetter ? (
+                        ) : winnerOnly ? (
                             <div className="round-winner-actions">
-                                {([1, 2] as const).map((points) => {
+                                {awards.map((points) => {
                                     const selected = winner === id && round.scores[id] === points;
                                     return (
                                         <button className="control secondary round-winner-button" type="button" key={points}
-                                            aria-label={`Dona ${points === 1 ? "un punt" : "dos punts"} a ${player.name}`}
+                                            aria-label={bang ? `Marca ${player.name} com a guanyador`
+                                                : `Dona ${points === 1 ? "un punt" : "dos punts"} a ${player.name}`}
                                             aria-pressed={selected} onClick={() => {
                                                 if (!selected) onChange((current) => ({
-                                                    ...current, scores: loveLetterScores(playerIds, id, points),
+                                                    ...current, scores: awardedScores(playerIds, id, points),
                                                 }));
                                             }}>
-                                            {points === 1 ? "+1" : "+2"}
+                                            {bang ? (selected ? "Guanyador" : "Guanya") : points === 1 ? "+1" : "+2"}
                                         </button>
                                     );
                                 })}
@@ -250,13 +254,15 @@ function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
     const skullKing = game.id === "skull-king";
     const loveLetter = game.id === "love-letter";
     const sevenWonders = game.id === "7-wonders";
+    const bang = game.id === "bang";
+    const usesRounds = !sevenWonders && !bang;
     const round = match.rounds.find((item) => item.id === selectedRound) ?? match.rounds.at(-1);
     const index = round ? match.rounds.indexOf(round) : -1;
     const finished = isMatchFinished(match, game.scoreLimit);
     if (reviewing && !finished) setReviewing(false);
     const showResult = finished && !reviewing;
     const participants = match.playerIds.flatMap((id) => players.find((player) => player.id === id) ?? []);
-    const canAddRound = !finished && !sevenWonders && (!skullKing || match.rounds.length < game.scoreLimit);
+    const canAddRound = !finished && usesRounds && (!skullKing || match.rounds.length < game.scoreLimit);
     const canFinishSkullKing = !finished && skullKing && match.rounds.length === game.scoreLimit;
     const pendingRound = loveLetter && match.rounds.some((item) => !getLoveLetterRoundWinner(item, match.playerIds));
     const update = (change: (current: ScoreGameMatch) => ScoreGameMatch) => store.updateMatch(match, change);
@@ -320,7 +326,7 @@ function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
                 {heading}
                 <MatchResult game={game} match={match} players={participants} onViewPhoto={onViewPhoto}
                     onReview={() => { setReviewing(true); window.scrollTo({ top: 0, behavior: "instant" }); }}>
-                    <MatchStandings match={match} players={participants} />
+                    {!bang && <MatchStandings match={match} players={participants} />}
                 </MatchResult>
             </section>
         );
@@ -329,7 +335,7 @@ function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
     return (
         <section className="score-game-page match-editor">
             {heading}
-            {!sevenWonders && <div className="round-controls" id="round-controls">
+            {usesRounds && <div className="round-controls" id="round-controls">
                 {round ? (
                     <>
                         <button className="control secondary" type="button" aria-label="Ronda anterior" disabled={index === 0}
@@ -352,24 +358,28 @@ function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
             )}
 
             {loveLetter && !finished && <p className="round-goal">Objectiu: {getLoveLetterTarget(match.playerIds.length)} punts.</p>}
+            {bang && <h2 className="winner-picker-title">Qui ha guanyat?</h2>}
             {!sevenWonders && round && (
                 <RoundEditor key={round.id} players={participants} round={round} number={index + 1} mode={match.gameMode}
                     onViewPhoto={onViewPhoto}
-                    onChange={(change) => update((current) => ({
-                        ...current,
-                        rounds: current.rounds.map((item, position) => {
-                            if (item.id !== round.id) return item;
-                            const edited = change(item);
-                            return skullKing ? recalculateRound(edited, position + 1, current.playerIds) : edited;
-                        }),
-                    }))} />
+                    onChange={(change) => {
+                        if (bang) setReviewing(false);
+                        update((current) => ({
+                            ...current,
+                            rounds: current.rounds.map((item, position) => {
+                                if (item.id !== round.id) return item;
+                                const edited = change(item);
+                                return skullKing ? recalculateRound(edited, position + 1, current.playerIds) : edited;
+                            }),
+                        }));
+                    }} />
             )}
-            <MatchStandings match={match} players={participants} />
+            {!bang && <MatchStandings match={match} players={participants} />}
             <details className="match-options surface">
                 <summary>Opcions de la partida</summary>
                 <div className="options-actions">
                     <button className="control secondary" type="button" onClick={() => setRoster(roster ? null : match.playerIds)}>Edita jugadors</button>
-                    {!sevenWonders && round && <button className="control secondary" type="button" onClick={removeRound}>Elimina la ronda {index + 1}</button>}
+                    {usesRounds && round && <button className="control secondary" type="button" onClick={removeRound}>Elimina la ronda {index + 1}</button>}
                     <button className="control danger" type="button" disabled={deleting || store.pendingMatches > 0} onClick={() => void remove()}>Elimina partida</button>
                 </div>
                 {roster && (
@@ -444,6 +454,7 @@ export function ScoreGamePage({ game, store, activeId, onActiveChange, onViewPho
                                     <button className="match-tile surface" type="button" key={match.id} onClick={() => openMatch(match.id)}>
                                         <span><strong>{formatMatchDate(match.createdAt)}</strong><small>{match.playerIds.map((id) => players.find((player) => player.id === id)?.name).filter(Boolean).join(" · ")}</small></span>
                                         <span className="tile-result">{winners.length ? winners.map((player) => player.name).join(" · ")
+                                            : game.id === "bang" ? "Pendent"
                                             : game.id === "7-wonders"
                                                 ? `${match.playerIds.filter((id) => match.rounds[0]?.scores[id] != null).length}/${match.playerIds.length} totals`
                                                 : `${match.rounds.length} r.`} <span aria-hidden="true">→</span></span>

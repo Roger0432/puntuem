@@ -8,12 +8,21 @@ export function getLoveLetterTarget(playerCount: number): number | undefined {
     return loveLetterTargets[playerCount - 2];
 }
 
-export function getLoveLetterRoundWinner(round: ScoreRound, playerIds: string[]): string | undefined {
-    const winners = playerIds.filter((id) => round.scores[id] === 1 || round.scores[id] === 2);
+export function getAwardedRoundWinner(round: ScoreRound, playerIds: string[], allowDouble = false): string | undefined {
+    const winners = playerIds.filter((id) => round.scores[id] === 1 || (allowDouble && round.scores[id] === 2));
     if (winners.length !== 1 || !playerIds.every((id) => id === winners[0] || round.scores[id] === 0)) {
         return undefined;
     }
     return winners[0];
+}
+
+export function getLoveLetterRoundWinner(round: ScoreRound, playerIds: string[]) {
+    return getAwardedRoundWinner(round, playerIds, true);
+}
+
+function getBangWinner(match: ScoreGameMatch) {
+    return match.rounds.length === 1 && match.playerIds.length >= 2
+        ? getAwardedRoundWinner(match.rounds[0], match.playerIds) : undefined;
 }
 
 function getLoveLetterWinner(match: ScoreGameMatch) {
@@ -42,6 +51,7 @@ export function getMatchTotals(match: ScoreGameMatch): Record<string, number> {
 export function isMatchFinished(match: ScoreGameMatch, scoreLimit = 100): boolean {
     if (match.rounds.length === 0 || match.playerIds.length === 0) return false;
     if (match.gameMode === "love-letter") return getLoveLetterWinner(match) !== undefined;
+    if (match.gameMode === "bang") return getBangWinner(match) !== undefined;
     if (match.gameMode === "7-wonders") {
         return match.rounds.length === 1 && match.playerIds.length >= 2 &&
             match.playerIds.every((id) => Number.isSafeInteger(match.rounds[0].scores[id]));
@@ -70,8 +80,8 @@ export function getMatchWinners(
     players: Player[],
     scoreLimit = 100,
 ): Player[] {
-    if (match.gameMode === "love-letter") {
-        const winner = getLoveLetterWinner(match);
+    if (match.gameMode === "love-letter" || match.gameMode === "bang") {
+        const winner = match.gameMode === "bang" ? getBangWinner(match) : getLoveLetterWinner(match);
         return players.filter((player) => player.id === winner);
     }
     if (!isMatchFinished(match, scoreLimit)) return [];

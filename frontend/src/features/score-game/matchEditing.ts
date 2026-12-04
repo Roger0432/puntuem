@@ -1,7 +1,7 @@
 import type { ScoreGameMatch, ScoreRound } from "../../types/scoreGame";
-import { getLegacySkullKingRoundScore, getLoveLetterRoundWinner, getSkullKingRoundScore } from "./model";
+import { getAwardedRoundWinner, getLegacySkullKingRoundScore, getSkullKingRoundScore } from "./model";
 
-export function loveLetterScores(playerIds: string[], winner?: string, points: 1 | 2 = 1) {
+export function awardedScores(playerIds: string[], winner?: string, points: 1 | 2 = 1) {
     return Object.fromEntries(playerIds.map((id) => [id, winner ? (id === winner ? points : 0) : null]));
 }
 
@@ -65,11 +65,11 @@ export function applySkullKingDefaults(match: ScoreGameMatch): ScoreGameMatch {
 
 export function withPlayers(match: ScoreGameMatch, playerIds: string[]): ScoreGameMatch {
     const rounds = match.rounds.map((round) => {
-        if (match.gameMode === "love-letter") {
-            const winner = getLoveLetterRoundWinner(round, match.playerIds);
+        if (match.gameMode === "love-letter" || match.gameMode === "bang") {
+            const winner = getAwardedRoundWinner(round, match.playerIds, match.gameMode === "love-letter");
             const keptWinner = winner && playerIds.includes(winner) ? winner : undefined;
             const points = keptWinner && round.scores[keptWinner] === 2 ? 2 : 1;
-            return { id: round.id, scores: loveLetterScores(playerIds, keptWinner, points) };
+            return { id: round.id, scores: awardedScores(playerIds, keptWinner, points) };
         }
         const scores = Object.fromEntries(playerIds.map((id) => [id, round.scores[id] ?? null]));
         const resized: ScoreRound = { id: round.id, scores };

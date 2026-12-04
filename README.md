@@ -1,6 +1,6 @@
 # Puntuem
 
-Marcador en català per a Skyjo, Toma 6, Skull King, Love Letter i 7 Wonders. Els perfils, les partides i el rànquing es comparteixen a través d'una API Express amb PostgreSQL. L'aplicació permet editar els perfils i el marcador sense iniciar sessió.
+Marcador en català per a Skyjo, Toma 6, Skull King, Love Letter, 7 Wonders i Bang!. Els perfils, les partides i el rànquing es comparteixen a través d'una API Express amb PostgreSQL. L'aplicació permet editar els perfils i el marcador sense iniciar sessió.
 
 La Ludoteca registra els jocs físics de la colla i qui en té una còpia. És una llista editable, independent del catàleg de jocs amb marcador.
 

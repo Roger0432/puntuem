@@ -1,4 +1,4 @@
-export const gameIds = ["skull-king", "skyjo", "toma-6", "love-letter", "7-wonders"] as const;
+export const gameIds = ["skull-king", "skyjo", "toma-6", "love-letter", "7-wonders", "bang"] as const;
 export type GameId = (typeof gameIds)[number];
 
 export type Game = {
@@ -57,9 +57,18 @@ export const games: Game[] = [
         scoreLimit: 0,
         summary: "Suma els punts de cada jugador al final. Guanya qui té la puntuació més alta.",
     },
+    {
+        id: "bang",
+        name: "Bang!",
+        category: "Cartes",
+        cover: "/game-covers/bang-placeholder.svg",
+        available: true,
+        scoreLimit: 0,
+        summary: "Marca qui ha guanyat la partida.",
+    },
 ];
 
 export function getGameMode(gameId: GameId) {
-    if (gameId === "skull-king" || gameId === "love-letter" || gameId === "7-wonders") return gameId;
+    if (gameId === "skull-king" || gameId === "love-letter" || gameId === "7-wonders" || gameId === "bang") return gameId;
     return undefined;
 }

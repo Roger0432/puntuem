@@ -13,6 +13,7 @@ export function MatchResult({ game, match, players, onReview, onViewPhoto, child
     const winners = getMatchWinners(match, players, game.scoreLimit);
     const totals = getMatchTotals(match);
     const sevenWonders = game.id === "7-wonders";
+    const bang = game.id === "bang";
 
     return (
         <section className="match-result" aria-labelledby="match-result-title">
@@ -26,15 +27,15 @@ export function MatchResult({ game, match, players, onReview, onViewPhoto, child
                                 <img src={player.avatar} alt="" />
                             </button>
                             <strong>{player.name}</strong>
-                            <span>{totals[player.id]} {totals[player.id] === 1 ? "punt" : "punts"}</span>
+                            {!bang && <span>{totals[player.id]} {totals[player.id] === 1 ? "punt" : "punts"}</span>}
                         </li>
                     ))}
                 </ul>
             </header>
             {children}
-            {!sevenWonders && <MatchSummary match={match} players={players} />}
+            {!sevenWonders && !bang && <MatchSummary match={match} players={players} />}
             <button type="button" className="control secondary match-review" onClick={onReview}>
-                {sevenWonders ? "Revisa les puntuacions" : "Revisa les rondes"}
+                {bang ? "Canvia el guanyador" : sevenWonders ? "Revisa les puntuacions" : "Revisa les rondes"}
             </button>
         </section>
     );
