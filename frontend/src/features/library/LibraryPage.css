@@ -7,6 +7,7 @@
 .library-game { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 10px 9px 13px; }
 .library-game h2 { margin: 0; font-size: 1.07rem; overflow-wrap: anywhere; }
 .library-game p { margin: 3px 0 0; color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
+.library-game[data-unowned], .library-game[data-unowned] .icon-edit { background: var(--page); color: var(--muted); }
 .library-empty { margin: 0; color: var(--muted); }
 .library-dialog { width: min(460px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 0; border: 1px solid var(--frame-line); border-radius: 17px; color: var(--ink); background: var(--surface); }
 .library-dialog::backdrop { background: #101015aa; }

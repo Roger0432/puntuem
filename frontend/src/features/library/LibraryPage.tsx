@@ -97,7 +97,8 @@ export function LibraryPage({ players }: { players: Player[] }) {
     const sortedPlayers = players.toSorted((a, b) => a.name.localeCompare(b.name, "ca"));
     const owner = players.find((player) => player.id === ownerId);
     const visibleGames = games?.filter((game) => !owner || game.ownerIds.includes(owner.id))
-        .sort((a, b) => a.name.localeCompare(b.name, "ca")) ?? [];
+        .sort((a, b) => Number(a.ownerIds.length === 0) - Number(b.ownerIds.length === 0) ||
+            a.name.localeCompare(b.name, "ca")) ?? [];
 
     useEffect(() => {
         const controller = new AbortController();
@@ -145,7 +146,8 @@ export function LibraryPage({ players }: { players: Player[] }) {
                     {visibleGames.map((game) => {
                         const owners = sortedPlayers.filter((player) => game.ownerIds.includes(player.id));
                         return (
-                            <li className="library-game surface" key={game.id}>
+                            <li className="library-game surface" key={game.id}
+                                data-unowned={game.ownerIds.length === 0 ? true : undefined}>
                                 <div>
                                     <h2>{game.name}</h2>
                                     <p>{owners.map((player) => player.name).join(" · ") || "Cap propietari assignat"}</p>
