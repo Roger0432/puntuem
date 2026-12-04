@@ -69,7 +69,7 @@ function NewMatch({ game, players, onStart }: { game: Game; players: Player[]; o
     return (
         <form className="setup-panel surface" onSubmit={(event) => void start(event)}>
             <h2>Nova partida</h2>
-            <p>{target ? `Guanya qui arribi a ${target} rondes guanyades.`
+            <p>{target ? `Guanya qui arribi a ${target} punts.`
                 : loveLetter ? "Tria entre 2 i 6 jugadors." : "Tria almenys dos jugadors."}</p>
             <PlayerPicker players={players} ids={ids} maxPlayers={maxPlayers} disabled={starting} onChange={(next) => {
                 setChosen(next);
@@ -171,13 +171,22 @@ function RoundEditor({ players, round, number, mode, onChange, onViewPhoto }: {
                                             }))} />
                                 </div>
                         ) : loveLetter ? (
-                            <button className="control secondary round-winner-button" type="button"
-                                aria-label={`Marca ${player.name} com a guanyador de la ronda`} aria-pressed={winner === id}
-                                onClick={() => {
-                                    if (winner !== id) onChange((current) => ({ ...current, scores: loveLetterScores(playerIds, id) }));
-                                }}>
-                                {winner === id ? "Guanyada" : "Guanya"}
-                            </button>
+                            <div className="round-winner-actions">
+                                {([1, 2] as const).map((points) => {
+                                    const selected = winner === id && round.scores[id] === points;
+                                    return (
+                                        <button className="control secondary round-winner-button" type="button" key={points}
+                                            aria-label={`Dona ${points === 1 ? "un punt" : "dos punts"} a ${player.name}`}
+                                            aria-pressed={selected} onClick={() => {
+                                                if (!selected) onChange((current) => ({
+                                                    ...current, scores: loveLetterScores(playerIds, id, points),
+                                                }));
+                                            }}>
+                                            {points === 1 ? "+1" : "×2"}
+                                        </button>
+                                    );
+                                })}
+                            </div>
                         ) : (
                             <ScoreInput player={player} value={round.scores[id] ?? null} label="Punts"
                                 onChange={(value) => onChange((current) => ({
@@ -219,8 +228,7 @@ function MatchStandings({ match, players }: { match: SavedMatch; players: Player
                             <span className="standing-place">{place ?? "—"}</span>
                             <strong>{player.name}</strong>
                             <span className="standing-label">{state === "leader" ? "Al davant" : state === "last" ? "Al darrere" : ""}</span>
-                            <strong>{score === null ? "—" : match.gameMode === "love-letter"
-                                ? `${score} ${score === 1 ? "ronda" : "rondes"}` : `${score} pts`}</strong>
+                            <strong>{score === null ? "—" : `${score} pts`}</strong>
                         </li>
                     );
                 })}
@@ -340,7 +348,7 @@ function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
                 }))} />
             )}
 
-            {loveLetter && !finished && <p className="round-goal">Objectiu: {getLoveLetterTarget(match.playerIds.length)} rondes guanyades.</p>}
+            {loveLetter && !finished && <p className="round-goal">Objectiu: {getLoveLetterTarget(match.playerIds.length)} punts.</p>}
             {!sevenWonders && round && (
                 <RoundEditor key={round.id} players={participants} round={round} number={index + 1} mode={match.gameMode}
                     onViewPhoto={onViewPhoto}

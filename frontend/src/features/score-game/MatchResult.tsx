@@ -13,7 +13,6 @@ export function MatchResult({ game, match, players, onReview, onViewPhoto, child
     const winners = getMatchWinners(match, players, game.scoreLimit);
     const totals = getMatchTotals(match);
     const sevenWonders = game.id === "7-wonders";
-    const loveLetter = game.id === "love-letter";
 
     return (
         <section className="match-result" aria-labelledby="match-result-title">
@@ -27,7 +26,7 @@ export function MatchResult({ game, match, players, onReview, onViewPhoto, child
                                 <img src={player.avatar} alt="" />
                             </button>
                             <strong>{player.name}</strong>
-                            <span>{totals[player.id]} {loveLetter ? "rondes guanyades" : "punts"}</span>
+                            <span>{totals[player.id]} {totals[player.id] === 1 ? "punt" : "punts"}</span>
                         </li>
                     ))}
                 </ul>

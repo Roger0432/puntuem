@@ -1,8 +1,8 @@
 import type { ScoreGameMatch, ScoreRound } from "../../types/scoreGame";
 import { getLegacySkullKingRoundScore, getLoveLetterRoundWinner, getSkullKingRoundScore } from "./model";
 
-export function loveLetterScores(playerIds: string[], winner?: string) {
-    return Object.fromEntries(playerIds.map((id) => [id, winner ? Number(id === winner) : null]));
+export function loveLetterScores(playerIds: string[], winner?: string, points: 1 | 2 = 1) {
+    return Object.fromEntries(playerIds.map((id) => [id, winner ? (id === winner ? points : 0) : null]));
 }
 
 export function blankRound(playerIds: string[], skullKing: boolean): ScoreRound {
@@ -49,7 +49,9 @@ export function withPlayers(match: ScoreGameMatch, playerIds: string[]): ScoreGa
     const rounds = match.rounds.map((round) => {
         if (match.gameMode === "love-letter") {
             const winner = getLoveLetterRoundWinner(round, match.playerIds);
-            return { id: round.id, scores: loveLetterScores(playerIds, winner && playerIds.includes(winner) ? winner : undefined) };
+            const keptWinner = winner && playerIds.includes(winner) ? winner : undefined;
+            const points = keptWinner && round.scores[keptWinner] === 2 ? 2 : 1;
+            return { id: round.id, scores: loveLetterScores(playerIds, keptWinner, points) };
         }
         const scores = Object.fromEntries(playerIds.map((id) => [id, round.scores[id] ?? null]));
         const resized: ScoreRound = { id: round.id, scores };

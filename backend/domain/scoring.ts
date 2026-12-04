@@ -9,8 +9,8 @@ export function getLoveLetterTarget(playerCount: number): number | undefined {
 }
 
 export function getLoveLetterRoundWinner(round: ScoreRound, playerIds: string[]): string | undefined {
-    const winners = playerIds.filter((id) => round.scores[id] === 1);
-    if (winners.length !== 1 || !playerIds.every((id) => round.scores[id] === (id === winners[0] ? 1 : 0))) {
+    const winners = playerIds.filter((id) => round.scores[id] === 1 || round.scores[id] === 2);
+    if (winners.length !== 1 || !playerIds.every((id) => id === winners[0] || round.scores[id] === 0)) {
         return undefined;
     }
     return winners[0];
@@ -23,7 +23,7 @@ function getLoveLetterWinner(match: ScoreGameMatch) {
     for (const round of match.rounds) {
         const winner = getLoveLetterRoundWinner(round, match.playerIds);
         if (!winner) return undefined;
-        const total = (wins.get(winner) ?? 0) + 1;
+        const total = (wins.get(winner) ?? 0) + (round.scores[winner] ?? 0);
         if (total >= target) return winner;
         wins.set(winner, total);
     }

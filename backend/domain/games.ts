@@ -46,7 +46,7 @@ export const games: Game[] = [
         cover: "/game-covers/love-letter.jpg",
         available: true,
         scoreLimit: 6,
-        summary: "Guanya el primer jugador que arriba a l'objectiu de rondes guanyades.",
+        summary: "Cada ronda dona un o dos punts al guanyador. Guanya el primer jugador que arriba a l'objectiu de punts.",
     },
     {
         id: "7-wonders",
