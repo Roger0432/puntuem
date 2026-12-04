@@ -139,6 +139,12 @@ input:focus-visible {
     --frame-line: #a4abb2;
     --score-action: #254d67;
     --on-score-action: #fff;
+    --leader-ink: #143f2b;
+    --leader-bg: #d7eddf;
+    --leader-line: #5f9272;
+    --last-ink: #762f2d;
+    --last-bg: #f9e1df;
+    --last-line: #b76e68;
 }
 
 :root[data-theme="dark"] {
@@ -159,6 +165,12 @@ input:focus-visible {
     --frame-line: #696973;
     --score-action: #a8c8e7;
     --on-score-action: #102135;
+    --leader-ink: #c5f3d9;
+    --leader-bg: #1c3629;
+    --leader-line: #60a07a;
+    --last-ink: #ffd2cf;
+    --last-bg: #422827;
+    --last-line: #b9736c;
 }
 
 .control, .profile-form input, .score-game-page select {

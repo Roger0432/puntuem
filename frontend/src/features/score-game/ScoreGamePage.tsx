@@ -1,11 +1,11 @@
 import { useState } from "react";
-import type { SavedMatch } from "../../../backend/domain/contracts.ts";
+import type { SavedMatch } from "../../../../backend/domain/contracts.ts";
 import type { Game } from "../../data/games";
 import type { AppStore } from "../../data/useAppData";
 import type { Player } from "../../types/player";
 import type { ScoreGameMatch, ScoreRound } from "../../types/scoreGame";
 import { blankRound, recalculateRound, shownBidHit, shownBonus, withPlayers } from "./matchEditing";
-import { formatMatchDate, getMatchTotals, getMatchWinners, getRoundPointLeaders, getRoundWinners, isMatchFinished } from "./model";
+import { formatMatchDate, getMatchTotals, getMatchWinners, isMatchFinished } from "./model";
 import "./ScoreGamePage.css";
 
 function PlayerPicker({ players, ids, onChange }: { players: Player[]; ids: string[]; onChange: (ids: string[]) => void }) {
@@ -68,9 +68,9 @@ function NewMatch({ game, players, onStart }: { game: Game; players: Player[]; o
     );
 }
 
-function ScoreInput({ player, value, onChange, label, step = 1, min = -Infinity, max = Infinity }: {
+function ScoreInput({ player, value, onChange, label, step = 1, min = -Infinity, max = Infinity, compact = false }: {
     player: Player; value: number | null; onChange: (value: number | null) => void;
-    label: string; step?: number; min?: number; max?: number;
+    label: string; step?: number; min?: number; max?: number; compact?: boolean;
 }) {
     const [draft, setDraft] = useState<string | null>(null);
     const numericValue = value ?? 0;
@@ -79,7 +79,9 @@ function ScoreInput({ player, value, onChange, label, step = 1, min = -Infinity,
             <button type="button" disabled={numericValue <= min}
                 onClick={() => onChange(Math.min(max, Math.max(min, numericValue - step)))}
                 aria-label={`Resta ${step} a ${player.name}, ${label}`}>−</button>
-            <input type="text" inputMode="numeric" placeholder="—" aria-label={`${label} de ${player.name}`}
+            <label className="score-value">
+                {compact && <span aria-hidden="true">{label}</span>}
+                <input type="text" inputMode="numeric" placeholder="—" aria-label={`${label} de ${player.name}`}
                 value={draft ?? value ?? ""} onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
                 onBlur={() => {
@@ -93,6 +95,7 @@ function ScoreInput({ player, value, onChange, label, step = 1, min = -Infinity,
                     }
                     setDraft(null);
                 }} />
+            </label>
             <button type="button" disabled={numericValue >= max}
                 onClick={() => onChange(Math.max(min, numericValue + step))}
                 aria-label={`Suma ${step} a ${player.name}, ${label}`}>+</button>
@@ -112,14 +115,11 @@ function RoundEditor({ players, round, number, skullKing, onChange }: {
                 const hit = shownBidHit(round, id);
                 return (
                     <li key={id} className={`score-row surface${skullKing ? " skull-row" : ""}`}>
+                        {skullKing && <strong className="skull-round-points">{round.scores[id] ?? "—"} <small>pts</small></strong>}
                         <div className="score-player"><img src={player.avatar} alt="" /><strong>{player.name}</strong></div>
                         {skullKing ? (
-                            <>
-                                <strong className="skull-round-points">{round.scores[id] ?? "—"} <small>pts</small></strong>
                                 <div className="skull-controls">
-                                    <div className="skull-field">
-                                        Aposta
-                                        <ScoreInput player={player} value={bid} label="Aposta" min={0} max={number}
+                                        <ScoreInput player={player} value={bid} label="Aposta" min={0} max={number} compact
                                             onChange={(value) => onChange((current) => {
                                                 const previousHit = shownBidHit(current, id);
                                                 return {
@@ -130,29 +130,21 @@ function RoundEditor({ players, round, number, skullKing, onChange }: {
                                                     } : {}),
                                                 };
                                             })} />
-                                    </div>
-                                    <div className="skull-field">
-                                        Bonus
-                                        <ScoreInput player={player} value={shownBonus(round, id)} label="Bonus" step={5}
+                                        <button className="hit-toggle" type="button" aria-label={`Encert de ${player.name}`}
+                                            aria-pressed={hit ?? "mixed"}
+                                            onClick={() => onChange((current) => ({
+                                                ...current,
+                                                bids: { ...current.bids, [id]: current.bids?.[id] ?? 0 },
+                                                bidHits: { ...current.bidHits, [id]: !shownBidHit(current, id) },
+                                            }))}>
+                                            <span aria-hidden="true">Encert</span>
+                                            {hit === undefined ? "—" : hit ? "Sí" : "No"}
+                                        </button>
+                                        <ScoreInput player={player} value={shownBonus(round, id)} label="Bonus" step={5} compact
                                             onChange={(value) => onChange((current) => ({
                                                 ...current, bonuses: { ...current.bonuses, [id]: value ?? 0 },
                                             }))} />
-                                    </div>
-                                    <div className="skull-hit">
-                                        <span>Encert</span>
-                                        {[true, false].map((answer) => (
-                                            <button className="control secondary" type="button" key={String(answer)}
-                                                aria-label={answer ? `${player.name} ha encertat` : `${player.name} ha fallat`}
-                                                aria-pressed={hit === answer}
-                                                onClick={() => onChange((current) => ({
-                                                    ...current,
-                                                    bids: { ...current.bids, [id]: current.bids?.[id] ?? 0 },
-                                                    bidHits: { ...current.bidHits, [id]: answer },
-                                                }))}>{answer ? "Sí" : "No"}</button>
-                                        ))}
-                                    </div>
                                 </div>
-                            </>
                         ) : (
                             <ScoreInput player={player} value={round.scores[id] ?? null} label="Punts"
                                 onChange={(value) => onChange((current) => ({
@@ -163,6 +155,43 @@ function RoundEditor({ players, round, number, skullKing, onChange }: {
                 );
             })}
         </ul>
+    );
+}
+
+function MatchStandings({ match, players, highestWins }: {
+    match: SavedMatch; players: Player[]; highestWins: boolean;
+}) {
+    const totals = getMatchTotals(match);
+    const entries = players.map((player) => ({
+        player,
+        score: match.rounds.some((round) => typeof round.scores[player.id] === "number") ? totals[player.id] : null,
+    })).sort((a, b) => {
+        if (a.score === null) return b.score === null ? 0 : 1;
+        if (b.score === null) return -1;
+        return highestWins ? b.score - a.score : a.score - b.score;
+    });
+    const scored = entries.filter((entry) => entry.score !== null);
+    const best = scored[0]?.score;
+    const worst = scored.at(-1)?.score;
+    return (
+        <section className="match-standings" aria-labelledby="match-standings-title">
+            <h2 id="match-standings-title">Classificació de la partida</h2>
+            <ol>
+                {entries.map(({ player, score }) => {
+                    const place = score === null ? null : scored.findIndex((entry) => entry.score === score) + 1;
+                    const state = score === null || best === worst ? undefined
+                        : score === best ? "leader" : score === worst ? "last" : undefined;
+                    return (
+                        <li key={player.id} data-standing={state}>
+                            <span className="standing-place">{place ?? "—"}</span>
+                            <strong>{player.name}</strong>
+                            <span className="standing-label">{state === "leader" ? "Al davant" : state === "last" ? "Al darrere" : ""}</span>
+                            <strong>{score === null ? "—" : `${score} pts`}</strong>
+                        </li>
+                    );
+                })}
+            </ol>
+        </section>
     );
 }
 
@@ -177,10 +206,7 @@ function MatchEditor({ game, match, players, store, onBack }: {
     const round = match.rounds.find((item) => item.id === selectedRound) ?? match.rounds.at(-1);
     const index = round ? match.rounds.indexOf(round) : -1;
     const finished = isMatchFinished(match, game.scoreLimit);
-    const winners = getMatchWinners(match, players, game.scoreLimit);
-    const totals = getMatchTotals(match);
     const participants = match.playerIds.flatMap((id) => players.find((player) => player.id === id) ?? []);
-    const leaders = round ? (skullKing ? getRoundPointLeaders : getRoundWinners)(round, match.playerIds, players) : [];
     const canAddRound = !finished && (!skullKing || match.rounds.length < game.scoreLimit);
     const update = (change: (current: ScoreGameMatch) => ScoreGameMatch) => store.updateMatch(match, change);
 
@@ -224,15 +250,8 @@ function MatchEditor({ game, match, players, store, onBack }: {
         <section className="score-game-page match-editor">
             <div className="game-topline">
                 <button type="button" className="control secondary" onClick={onBack}>← Partides</button>
-                <span className="match-status">{finished ? "Acabada" : "En curs"}</span>
+                <h1>{game.name}</h1>
             </div>
-            <h1>{game.name}</h1>
-            {winners.length > 0 && <p className="winner-banner">Guanya {winners.map((player) => player.name).join(" i ")}</p>}
-            <ul className="total-strip" aria-label="Puntuació total">
-                {participants.map((player) => (
-                    <li key={player.id}><span>{player.name}</span><strong>{totals[player.id]} <small>pts</small></strong></li>
-                ))}
-            </ul>
 
             <div className="round-controls" id="round-controls">
                 {round ? (
@@ -259,8 +278,6 @@ function MatchEditor({ game, match, players, store, onBack }: {
                         }),
                     }))} />
             )}
-            {leaders.length > 0 && <p className="round-result">Millor ronda: {leaders.map((player) => player.name).join(" · ")}</p>}
-
             <details className="match-options surface">
                 <summary>Opcions de la partida</summary>
                 <div className="options-actions">
@@ -277,16 +294,18 @@ function MatchEditor({ game, match, players, store, onBack }: {
                 )}
                 {error && <p className="error-message" role="alert">{error}</p>}
             </details>
+            <MatchStandings match={match} players={participants} highestWins={skullKing} />
             <div className="match-bottom">
-                <span role="status">{store.pendingMatches ? "Desant…" : store.saveError ? "Revisa els canvis" : ""}</span>
+                <span role="status">{store.pendingMatches ? "Desant…" : store.saveError ? "Revisa els canvis" : finished ? "Partida acabada" : ""}</span>
                 {canAddRound && <button className="control primary" type="button" onClick={addRound}>+ Afegeix ronda</button>}
             </div>
         </section>
     );
 }
 
-export function ScoreGamePage({ game, store }: { game: Game; store: AppStore }) {
-    const [activeId, setActiveId] = useState<string | null>(null);
+export function ScoreGamePage({ game, store, activeId, onActiveChange }: {
+    game: Game; store: AppStore; activeId: string | null; onActiveChange: (id: string | null) => void;
+}) {
     const [showSetup, setShowSetup] = useState<boolean | null>(null);
     const data = store.data;
     const players = data?.players.toSorted((a, b) => a.name.localeCompare(b.name, "ca")) ?? [];
@@ -297,7 +316,7 @@ export function ScoreGamePage({ game, store }: { game: Game; store: AppStore }) 
     const completed = matches.filter((match) => isMatchFinished(match, game.scoreLimit));
 
     function openMatch(id: string | null) {
-        setActiveId(id);
+        onActiveChange(id);
         window.scrollTo({ top: 0, behavior: "instant" });
     }
 

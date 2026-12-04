@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { AppData, SavedMatch } from "../../backend/domain/contracts.ts";
+import type { AppData, SavedMatch } from "../../../backend/domain/contracts.ts";
 import type { GameId } from "./games";
 import type { ScoreGameMatch } from "../types/scoreGame";
 import { ApiError, getData, removeMatch, saveMatch, savePlayer } from "./api";

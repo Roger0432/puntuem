@@ -1,5 +1,5 @@
 import type { Game } from "../../data/games";
-import type { SavedMatch } from "../../../backend/domain/contracts.ts";
+import type { SavedMatch } from "../../../../backend/domain/contracts.ts";
 import { isMatchFinished } from "../score-game/model";
 import "./GamesPage.css";
 
@@ -13,7 +13,7 @@ export function GamesPage({ games, matches }: { games: Game[]; matches: SavedMat
                         match.gameId === game.id && !isMatchFinished(match, game.scoreLimit),
                     ).length;
                     return (
-                        <a className="game-card" data-game={game.id} href={`#${game.id}`} key={game.id}>
+                        <a className="game-card" href={`#${game.id}`} key={game.id}>
                             <img className="game-cover" src={game.cover} alt="" />
                             <div className="game-info">
                                 <p>{game.category}</p>

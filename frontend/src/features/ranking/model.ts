@@ -1,4 +1,4 @@
-import type { SavedMatch } from "../../../backend/domain/contracts.ts";
+import type { SavedMatch } from "../../../../backend/domain/contracts.ts";
 import type { Game } from "../../data/games";
 import type { Player } from "../../types/player";
 import { getMatchWinners } from "../score-game/model";

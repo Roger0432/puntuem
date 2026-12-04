@@ -29,6 +29,7 @@ function initialTheme() {
 
 function App() {
     const [page, setPage] = useState<Page>(pageFromHash);
+    const [activeMatchId, setActiveMatchId] = useState<string | null>(null);
     const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
     const [theme, setTheme] = useState(initialTheme);
     const store = useAppData();
@@ -36,12 +37,14 @@ function App() {
     const games = data?.games ?? initialGames;
     const game = games.find((item) => item.id === page);
     const matches = data?.matches ?? [];
+    const inMatch = !!game && matches.some((item) => item.gameId === game.id && item.id === activeMatchId);
     const players = data?.players ?? [];
     const ranking = page === "ranking" && data ? getGlobalRanking(players, games, matches) : null;
 
     useEffect(() => {
         function updatePage() {
             setPage(pageFromHash());
+            setActiveMatchId(null);
             window.scrollTo({ top: 0, behavior: "instant" });
         }
         window.addEventListener("hashchange", updatePage);
@@ -68,9 +71,9 @@ function App() {
 
     return (
         <div className="app-shell">
-            <AppHeader page={page} dark={theme === "dark"} onToggleTheme={() =>
-                setTheme((current) => current === "dark" ? "light" : "dark")} />
-            <main className="page-content" id="inici">
+            {!inMatch && <AppHeader page={page} dark={theme === "dark"} onToggleTheme={() =>
+                setTheme((current) => current === "dark" ? "light" : "dark")} />}
+            <main className={`page-content${inMatch ? " match-content" : ""}`} id="inici">
                 {store.loadError && (
                     <div className="app-notice">
                         <p role="alert">{store.loadError}</p>
@@ -80,7 +83,8 @@ function App() {
                 {store.loading && !data && <p className="app-notice" role="status">S'estan carregant les dades…</p>}
                 {store.saveError && <p className="app-notice error-message" role="alert">{store.saveError}</p>}
                 {page === "games" && <GamesPage games={games} matches={matches} />}
-                {game && <ScoreGamePage key={game.id} game={game} store={store} />}
+                {game && <ScoreGamePage key={game.id} game={game} store={store}
+                    activeId={activeMatchId} onActiveChange={setActiveMatchId} />}
                 {page === "players" && data && (
                     <PlayersPage players={players} onViewPhoto={setSelectedPlayer} onSave={store.editPlayer} />
                 )}

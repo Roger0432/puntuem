@@ -1,8 +1,20 @@
 import pg from "pg";
 
-let pool: pg.Pool | undefined;
+type Database = {
+    query: <Row extends pg.QueryResultRow = pg.QueryResultRow>(sql: string, values?: unknown[]) => Promise<{
+        rows: Row[];
+        rowCount: number | null;
+    }>;
+};
 
-export function database() {
+let pool: pg.Pool | undefined;
+let localDatabase: Database | undefined;
+
+export function setLocalDatabase(database: Database) {
+    localDatabase = database;
+}
+
+export function postgres() {
     if (!pool) {
         const connectionString = process.env.DATABASE_URL;
         if (!connectionString) throw new Error("Falta DATABASE_URL");
@@ -16,4 +28,8 @@ export function database() {
         pool.on("error", (error) => console.error("Connexió Postgres:", error.name));
     }
     return pool;
+}
+
+export function database(): Database {
+    return localDatabase ?? postgres();
 }

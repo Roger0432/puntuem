@@ -4,13 +4,15 @@ Marcador en català per a Skyjo, Toma 6 i Skull King. Els perfils, les partides 
 
 ## Desenvolupament
 
-Cal Node.js 24 i una base de dades PostgreSQL. Instal·la les dependències del frontend i del backend amb `npm ci` i `npm --prefix backend ci`. Copia `backend/.env.example` a `backend/.env.local`, posa-hi el `DATABASE_URL` del teu entorn de desenvolupament i executa `npm --prefix backend run db:setup`. L'ordre crea l'esquema i carrega el catàleg i els set perfils inicials, amb els mateixos identificadors de sempre. Es pot tornar a executar i conserva les edicions dels perfils i les partides.
+Amb Node.js 24, executa `npm run setup` a l'arrel per instal·lar les dependències dels dos projectes. `npm run dev` engega l'API i el frontend. El terminal mostra l'adreça de Vite. Si tens una instància anterior en marxa, tanca-la abans.
 
-Executa `npm --prefix backend run dev` i `npm run dev` en dos terminals. Vite redirigeix les crides a `/api` al port 3001. Per comprovar el projecte, executa `npm run build`, `npm run lint` i `npm --prefix backend run check`.
+Per defecte, l'API crea i inicialitza una base PostgreSQL local amb PGlite a `backend/.data/`. Les dades de prova es mantenen entre reinicis. Per fer servir un PostgreSQL propi, configura `DATABASE_URL` a `backend/.env.local` i executa `npm --prefix backend run db:setup`.
+
+Per comprovar el projecte, executa `npm run build` i `npm run lint` a l'arrel.
 
 ## Desplegament
 
-El projecte `puntuem-api` de Vercel es desplega des de `backend/`. Neon injecta `DATABASE_URL` a l'entorn de producció. En inicialitzar una base de dades nova, executa `db:setup` amb aquell `DATABASE_URL` abans d'obrir-la al frontend. El frontend existent de Vercel es desplega des de l'arrel. El seu `vercel.json` redirigeix `/api` al projecte de l'API.
+Els dos projectes de Vercel es connecten al mateix repositori GitHub. `puntuem` es desplega des de `frontend/` i inclou els fitxers compartits de `backend/domain/`. `puntuem-api` es desplega des de `backend/` i rep `DATABASE_URL` de Neon a producció. El `vercel.json` del frontend redirigeix `/api` al projecte de l'API.
 
 Si publiques el frontend en un altre proveïdor, configura `VITE_API_URL` amb l'origen de l'API i incorpora l'origen del frontend a `FRONTEND_ORIGINS` al backend.
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { SavedPlayer } from "../../../backend/domain/contracts.ts";
+import type { SavedPlayer } from "../../../../backend/domain/contracts.ts";
 import type { Player } from "../../types/player";
 import "./PlayersPage.css";
 

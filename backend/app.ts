@@ -4,6 +4,7 @@ import type { ErrorRequestHandler } from "express";
 import { database } from "./database.ts";
 import { gameIds } from "./domain/games.ts";
 import type { GameId } from "./domain/games.ts";
+import type { Player } from "./domain/player.ts";
 import { getMatchWinners, isMatchFinished } from "./domain/scoring.ts";
 import { isId, parseMatch, parseProfile } from "./validation.ts";
 
@@ -112,7 +113,7 @@ app.put("/api/games/:gameId/matches/:id", async (request, response) => {
 
     const db = database();
     const [players, games] = await Promise.all([
-        db.query("SELECT id, name, avatar FROM players WHERE id = ANY($1)", [match.playerIds]),
+        db.query<Player>("SELECT id, name, avatar FROM players WHERE id = ANY($1)", [match.playerIds]),
         db.query("SELECT (details->>'scoreLimit')::integer AS score_limit FROM games WHERE id = $1", [gameId]),
     ]);
     if (players.rows.length !== match.playerIds.length || !games.rows.length) {
@@ -131,7 +132,7 @@ app.put("/api/games/:gameId/matches/:id", async (request, response) => {
         : `UPDATE matches SET player_ids = $4, rounds = $5, finished = $6, winner_ids = $7,
                 revision = revision + 1
            WHERE game_id = $1 AND id = $2 AND created_at = $3 AND revision = $8 RETURNING ${matchColumns}`;
-    const { rows: [saved] } = await db.query(query, creating ? values : [...values, revision]);
+    const { rows: [saved] } = await db.query<{ gameMode: string | null }>(query, creating ? values : [...values, revision]);
 
     if (creating && !saved) {
         response.json({ imported: false });

@@ -1,26 +1,14 @@
-import { readFile } from "node:fs/promises";
-import { database } from "./database.ts";
-import { games } from "./domain/games.ts";
-import players from "./domain/players.json" with { type: "json" };
+import { postgres } from "./database.ts";
+import { seedDatabase } from "./seed.ts";
 
-const pool = database();
+const pool = postgres();
 const client = await pool.connect();
 try {
     await client.query("BEGIN");
-    await client.query(await readFile(new URL("./schema.sql", import.meta.url), "utf8"));
-    for (const [position, game] of games.entries()) {
-        await client.query(
-            "INSERT INTO games (id, position, details) VALUES ($1, $2, $3) " +
-            "ON CONFLICT (id) DO UPDATE SET position = EXCLUDED.position, details = EXCLUDED.details",
-            [game.id, position, game],
-        );
-    }
-    for (const player of players) {
-        await client.query(
-            "INSERT INTO players (id, name, avatar) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING",
-            [player.id, player.name, player.avatar],
-        );
-    }
+    await seedDatabase({
+        exec: (sql) => client.query(sql),
+        query: (sql, values) => client.query(sql, values),
+    });
     await client.query("COMMIT");
     console.log("Esquema, catàleg i jugadors inicials preparats.");
 } catch (error) {
