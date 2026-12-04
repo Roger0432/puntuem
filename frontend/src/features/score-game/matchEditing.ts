@@ -45,6 +45,24 @@ export function recalculateRound(round: ScoreRound, roundNumber: number, playerI
     return { ...round, scores };
 }
 
+export function applySkullKingDefaults(match: ScoreGameMatch): ScoreGameMatch {
+    const rounds = match.rounds.map((round, index) => {
+        const pending = match.playerIds.filter((id) => !Number.isInteger(round.scores[id]));
+        if (!pending.length) return round;
+
+        const bids = { ...round.bids };
+        const bidHits = { ...round.bidHits };
+        const scores = { ...round.scores };
+        for (const id of pending) {
+            bids[id] ??= 0;
+            bidHits[id] = shownBidHit(round, id) ?? false;
+            scores[id] = getSkullKingRoundScore(index + 1, bids[id], bidHits[id], shownBonus(round, id));
+        }
+        return { ...round, bids, bidHits, scores };
+    });
+    return { ...match, rounds };
+}
+
 export function withPlayers(match: ScoreGameMatch, playerIds: string[]): ScoreGameMatch {
     const rounds = match.rounds.map((round) => {
         if (match.gameMode === "love-letter") {

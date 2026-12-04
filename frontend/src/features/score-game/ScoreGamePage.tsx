@@ -5,7 +5,7 @@ import type { Game } from "../../data/games";
 import type { AppStore } from "../../data/useAppData";
 import type { Player } from "../../types/player";
 import type { ScoreGameMatch, ScoreRound } from "../../types/scoreGame";
-import { blankRound, loveLetterScores, recalculateRound, shownBidHit, shownBonus, withPlayers } from "./matchEditing";
+import { applySkullKingDefaults, blankRound, loveLetterScores, recalculateRound, shownBidHit, shownBonus, withPlayers } from "./matchEditing";
 import {
     formatMatchDate, getLoveLetterRoundWinner, getLoveLetterTarget, getMatchTotals, getMatchWinners,
     isMatchFinished, loveLetterMaxPlayers
@@ -136,7 +136,7 @@ function RoundEditor({ players, round, number, mode, onChange, onViewPhoto }: {
                 const hit = shownBidHit(round, id);
                 return (
                     <li key={id} className={`score-row surface${skullKing ? " skull-row" : ""}`}
-                        data-bid-result={skullKing && hit !== undefined ? (hit ? "hit" : "miss") : undefined}
+                        data-bid-result={skullKing && hit ? "hit" : undefined}
                         data-round-winner={loveLetter && winner === id ? "true" : undefined}>
                         <button className="score-player" type="button" onClick={() => onViewPhoto(player)}
                             aria-label={`Amplia la foto de ${player.name}`}>
@@ -157,14 +157,14 @@ function RoundEditor({ players, round, number, mode, onChange, onViewPhoto }: {
                                         };
                                     })} />
                                 <button className="hit-toggle" type="button" aria-label={`Encert de ${player.name}`}
-                                    aria-pressed={hit ?? "mixed"}
+                                    aria-pressed={hit ?? false}
                                     onClick={() => onChange((current) => ({
                                         ...current,
                                         bids: { ...current.bids, [id]: current.bids?.[id] ?? 0 },
                                         bidHits: { ...current.bidHits, [id]: !shownBidHit(current, id) },
                                     }))}>
                                     <span aria-hidden="true">Encert</span>
-                                    {hit === undefined ? "—" : hit ? "Sí" : "No"}
+                                    {hit ? "Sí" : "No"}
                                 </button>
                                 <ScoreInput player={player} value={shownBonus(round, id)} label="Bonus" step={5} compact
                                     onChange={(value) => onChange((current) => ({
@@ -257,6 +257,7 @@ function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
     const showResult = finished && !reviewing;
     const participants = match.playerIds.flatMap((id) => players.find((player) => player.id === id) ?? []);
     const canAddRound = !finished && !sevenWonders && (!skullKing || match.rounds.length < game.scoreLimit);
+    const canFinishSkullKing = !finished && skullKing && match.rounds.length === game.scoreLimit;
     const pendingRound = loveLetter && match.rounds.some((item) => !getLoveLetterRoundWinner(item, match.playerIds));
     const update = (change: (current: ScoreGameMatch) => ScoreGameMatch) => store.updateMatch(match, change);
 
@@ -269,7 +270,8 @@ function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
         update((current) => {
             if (isMatchFinished(current, game.scoreLimit) || (skullKing && current.rounds.length >= game.scoreLimit) ||
                 (loveLetter && current.rounds.some((item) => !getLoveLetterRoundWinner(item, current.playerIds)))) return current;
-            return { ...current, rounds: [...current.rounds, next] };
+            const scored = skullKing ? applySkullKingDefaults(current) : current;
+            return { ...scored, rounds: [...scored.rounds, next] };
         });
         setSelectedRound(next.id);
         document.getElementById("round-controls")?.scrollIntoView({ block: "nearest" });
@@ -384,6 +386,8 @@ function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
                 <span role="status">{store.pendingMatches ? "Desant…" : store.saveError ? "Revisa els canvis"
                     : finished ? "Partida acabada" : pendingRound ? "Marca qui ha guanyat les rondes pendents." : ""}</span>
                 {canAddRound && <button className="control primary" type="button" onClick={addRound} disabled={pendingRound}>Següent ronda</button>}
+                {canFinishSkullKing && <button className="control primary" type="button"
+                    onClick={() => update(applySkullKingDefaults)}>Finalitza la partida</button>}
                 {finished && <button className="control primary" type="button" onClick={() => setReviewing(false)}>Veure resultat</button>}
             </div>
         </section>
