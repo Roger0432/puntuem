@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { Page } from "../types/page";
 import "./AppHeader.css";
 
@@ -17,27 +17,18 @@ const sections = [
 
 export function AppHeader({ page, dark, onToggleTheme }: AppHeaderProps) {
     const [open, setOpen] = useState(false);
-    const menu = useRef<HTMLDivElement>(null);
-    const button = useRef<HTMLButtonElement>(null);
+    const [closing, setClosing] = useState(false);
+    const menu = useRef<HTMLDialogElement>(null);
     const currentPage = sections.some((section) => section.page === page) ? page : "games";
 
-    useEffect(() => {
-        if (!open) return;
-        function closeOutside(event: PointerEvent) {
-            if (event.target instanceof Node && !menu.current?.contains(event.target)) setOpen(false);
-        }
-        function closeOnEscape(event: KeyboardEvent) {
-            if (event.key !== "Escape") return;
-            setOpen(false);
-            button.current?.focus();
-        }
-        document.addEventListener("pointerdown", closeOutside);
-        document.addEventListener("keydown", closeOnEscape);
-        return () => {
-            document.removeEventListener("pointerdown", closeOutside);
-            document.removeEventListener("keydown", closeOnEscape);
-        };
-    }, [open]);
+    function openMenu() {
+        menu.current?.showModal();
+        setOpen(true);
+    }
+
+    function closeMenu() {
+        setClosing(true);
+    }
 
     return (
         <header className="site-header">
@@ -45,21 +36,38 @@ export function AppHeader({ page, dark, onToggleTheme }: AppHeaderProps) {
                 <span className="brand-mark" aria-hidden="true">p</span>
                 <span>puntuem</span>
             </a>
-            <div className="site-menu" ref={menu}>
-                <button className="site-menu-trigger" type="button" ref={button} aria-label="Menú"
-                    aria-expanded={open} aria-controls="site-menu-panel" onClick={() => setOpen((current) => !current)}>
-                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
-                        <path d={open ? "M6 6l12 12M18 6 6 18" : "M4 6h16M4 12h16M4 18h16"}
-                            stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                    </svg>
-                </button>
-                <div className="site-menu-panel" id="site-menu-panel" hidden={!open}>
+            <button className="site-menu-trigger" type="button" aria-label="Menú" aria-haspopup="dialog"
+                aria-expanded={open} aria-controls="site-menu-panel" onClick={openMenu}>
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                    <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+            </button>
+            <dialog ref={menu} className="site-menu-panel" id="site-menu-panel" data-closing={closing || undefined}
+                aria-labelledby="site-menu-title" onCancel={(event) => { event.preventDefault(); closeMenu(); }}
+                onClick={(event) => { if (event.target === event.currentTarget) closeMenu(); }}
+                onAnimationEnd={(event) => {
+                    if (event.target === event.currentTarget && event.animationName === "site-menu-out") {
+                        event.currentTarget.close();
+                        setClosing(false);
+                        setOpen(false);
+                    }
+                }}>
+                <div className="site-menu-inner">
+                    <div className="site-menu-heading">
+                        <h2 id="site-menu-title">Menú</h2>
+                        <button className="site-menu-trigger" type="button" aria-label="Tanca el menú" onClick={closeMenu}>
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                                <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                            </svg>
+                        </button>
+                    </div>
                     <nav className="main-nav" aria-label="Navegació principal">
                         {sections.map((section) => (
                             <a className="nav-link" href={section.href} key={section.page}
                                 aria-current={currentPage === section.page ? "page" : undefined}
-                                onClick={() => { setOpen(false); button.current?.focus(); }}>
+                                onClick={closeMenu}>
                                 {section.label}
+                                <span aria-hidden="true">›</span>
                             </a>
                         ))}
                     </nav>
@@ -71,7 +79,7 @@ export function AppHeader({ page, dark, onToggleTheme }: AppHeaderProps) {
                         </span>
                     </button>
                 </div>
-            </div>
+            </dialog>
         </header>
     );
 }
