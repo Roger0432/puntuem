@@ -42,6 +42,10 @@ export function getMatchTotals(match: ScoreGameMatch): Record<string, number> {
 export function isMatchFinished(match: ScoreGameMatch, scoreLimit = 100): boolean {
     if (match.rounds.length === 0 || match.playerIds.length === 0) return false;
     if (match.gameMode === "love-letter") return getLoveLetterWinner(match) !== undefined;
+    if (match.gameMode === "7-wonders") {
+        return match.rounds.length === 1 && match.playerIds.length >= 2 &&
+            match.playerIds.every((id) => Number.isSafeInteger(match.rounds[0].scores[id]));
+    }
 
     if (match.gameMode === "skull-king") {
         return match.rounds.length === 10 && match.rounds.every((round) =>
@@ -73,7 +77,7 @@ export function getMatchWinners(
     if (!isMatchFinished(match, scoreLimit)) return [];
 
     const totals = getMatchTotals(match);
-    const winningTotal = match.gameMode === "skull-king"
+    const winningTotal = match.gameMode === "skull-king" || match.gameMode === "7-wonders"
         ? Math.max(...Object.values(totals))
         : Math.min(...Object.values(totals));
     return match.playerIds

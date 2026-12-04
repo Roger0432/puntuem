@@ -1,0 +1,17 @@
+.match-result { margin-inline: auto; }
+.match-result-winners {
+    padding: clamp(15px, 5vw, 29px);
+    border: 1px solid var(--leader-line);
+    border-radius: 19px;
+    background: var(--leader-bg);
+    color: var(--leader-ink);
+    text-align: center;
+}
+.match-result-winners h2 { font-size: 1rem; }
+.match-result-winners ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; padding: 0; margin: 12px 0 0; list-style: none; }
+.match-result-winners li { display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.match-result-winners strong { font: 600 clamp(1.7rem, 7vw, 2.7rem)/1.07 Georgia, serif; }
+.match-result-winners li span { font-size: .9rem; }
+.match-result-photo { width: 64px; height: 64px; padding: 0; border: 2px solid var(--leader-line); border-radius: 50%; overflow: hidden; background: var(--surface); cursor: zoom-in; }
+.match-result-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.match-review { margin-top: 12px; }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { LibraryGame, LibraryGameInput } from "../../../../backend/domain/contracts.ts";
 import type { Player } from "../../types/player";
+import { EditIcon } from "../../components/EditIcon";
 import { ApiError, getLibrary, removeLibraryGame, saveLibraryGame } from "../../data/api";
 import "./LibraryPage.css";
 
@@ -92,8 +93,11 @@ export function LibraryPage({ players }: { players: Player[] }) {
     const [editing, setEditing] = useState<Draft | null>(null);
     const [error, setError] = useState("");
     const [reload, setReload] = useState(0);
+    const [ownerId, setOwnerId] = useState("");
     const sortedPlayers = players.toSorted((a, b) => a.name.localeCompare(b.name, "ca"));
-    const sortedGames = games?.toSorted((a, b) => a.name.localeCompare(b.name, "ca")) ?? [];
+    const owner = players.find((player) => player.id === ownerId);
+    const visibleGames = games?.filter((game) => !owner || game.ownerIds.includes(owner.id))
+        .sort((a, b) => a.name.localeCompare(b.name, "ca")) ?? [];
 
     useEffect(() => {
         const controller = new AbortController();
@@ -117,6 +121,13 @@ export function LibraryPage({ players }: { players: Player[] }) {
                     <span aria-hidden="true">+</span>
                 </button>
             </header>
+            <label className="library-filter">
+                <span>Filtra per jugador</span>
+                <select value={owner?.id ?? ""} onChange={(event) => setOwnerId(event.target.value)}>
+                    <option value="">Tots els jugadors</option>
+                    {sortedPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
+                </select>
+            </label>
             {error && (
                 <div className="app-notice">
                     <p role="alert">{error}</p>
@@ -126,10 +137,12 @@ export function LibraryPage({ players }: { players: Player[] }) {
                 </div>
             )}
             {!games && !error && <p role="status">S’està carregant la ludoteca…</p>}
-            {games?.length === 0 && <p className="library-empty">Encara no hi ha cap joc a la ludoteca.</p>}
-            {sortedGames.length > 0 && (
+            {games && visibleGames.length === 0 && <p className="library-empty" role="status">
+                {owner ? `${owner.name} no té cap joc registrat.` : "Encara no hi ha cap joc a la ludoteca."}
+            </p>}
+            {visibleGames.length > 0 && (
                 <ul className="library-list">
-                    {sortedGames.map((game) => {
+                    {visibleGames.map((game) => {
                         const owners = sortedPlayers.filter((player) => game.ownerIds.includes(player.id));
                         return (
                             <li className="library-game surface" key={game.id}>
@@ -137,8 +150,8 @@ export function LibraryPage({ players }: { players: Player[] }) {
                                     <h2>{game.name}</h2>
                                     <p>{owners.map((player) => player.name).join(" · ") || "Cap propietari assignat"}</p>
                                 </div>
-                                <button className="control secondary" type="button" aria-label={`Edita ${game.name}`}
-                                    onClick={() => setEditing(game)}>Edita</button>
+                                <button className="control secondary icon-edit" type="button" aria-label={`Edita ${game.name}`}
+                                    onClick={() => setEditing(game)}><EditIcon /></button>
                             </li>
                         );
                     })}

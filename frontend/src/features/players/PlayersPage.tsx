@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { SavedPlayer } from "../../../../backend/domain/contracts.ts";
 import type { Player, PlayerUpdate } from "../../../../backend/domain/player.ts";
+import { EditIcon } from "../../components/EditIcon";
 import { encodePhoto, photoAccept } from "./profilePhoto";
 import "./PlayersPage.css";
 
@@ -121,8 +122,8 @@ export function PlayersPage({ players, onViewPhoto, onSave }: {
                             <img src={player.avatar} alt="" loading="lazy" />
                         </button>
                         <span className="profile-name">{player.name}</span>
-                        <button className="control secondary profile-edit" type="button" onClick={() => setEditing(player)}
-                            aria-label={`Edita ${player.name}`}>Edita</button>
+                        <button className="control secondary icon-edit" type="button" onClick={() => setEditing(player)}
+                            aria-label={`Edita ${player.name}`}><EditIcon /></button>
                     </li>
                 ))}
             </ul>

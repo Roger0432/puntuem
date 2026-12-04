@@ -1,7 +1,6 @@
 .match-summary { margin: 10px 0 16px; padding: 12px; }
 .match-summary header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
 .match-summary header span { color: var(--muted); font-size: .79rem; }
-.summary-winner { margin: 10px 0 0; padding: 8px 10px; border-left: 3px solid var(--leader-line); border-radius: 6px; background: var(--leader-bg); color: var(--leader-ink); overflow-wrap: anywhere; }
 .match-chart { margin: 12px 0 0; }
 .match-chart figcaption { margin-bottom: 4px; color: var(--muted); font-size: .84rem; font-weight: 650; }
 .match-chart svg { display: block; width: min(100%, 560px); margin-inline: auto; overflow: visible; }

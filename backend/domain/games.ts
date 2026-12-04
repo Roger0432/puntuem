@@ -1,4 +1,4 @@
-export const gameIds = ["skull-king", "skyjo", "toma-6", "love-letter"] as const;
+export const gameIds = ["skull-king", "skyjo", "toma-6", "love-letter", "7-wonders"] as const;
 export type GameId = (typeof gameIds)[number];
 
 export type Game = {
@@ -48,4 +48,18 @@ export const games: Game[] = [
         scoreLimit: 6,
         summary: "Guanya el primer jugador que arriba a l'objectiu de rondes guanyades.",
     },
+    {
+        id: "7-wonders",
+        name: "7 Wonders",
+        category: "Cartes",
+        cover: "/game-covers/7wonders.jpg",
+        available: true,
+        scoreLimit: 0,
+        summary: "Suma els punts de cada jugador al final. Guanya qui té la puntuació més alta.",
+    },
 ];
+
+export function getGameMode(gameId: GameId) {
+    if (gameId === "skull-king" || gameId === "love-letter" || gameId === "7-wonders") return gameId;
+    return undefined;
+}

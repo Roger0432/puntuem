@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Player } from "../../types/player";
 import type { ScoreGameMatch } from "../../types/scoreGame";
-import { formatMatchDate, getMatchWinners } from "./model";
+import { formatMatchDate } from "./model";
 import "./MatchSummary.css";
 
 const colors = [
@@ -40,11 +40,8 @@ function chartData(match: ScoreGameMatch, players: Player[]) {
     return { series, axis: getAxis(minimum, maximum) };
 }
 
-export function MatchSummary({ match, players, scoreLimit }: {
-    match: ScoreGameMatch; players: Player[]; scoreLimit: number;
-}) {
+export function MatchSummary({ match, players }: { match: ScoreGameMatch; players: Player[] }) {
     const [selected, setSelected] = useState<string | null>(null);
-    const winners = getMatchWinners(match, players, scoreLimit);
     const lastRound = match.rounds.length;
     const loveLetter = match.gameMode === "love-letter";
     const { series, axis } = chartData(match, players);
@@ -59,12 +56,6 @@ export function MatchSummary({ match, players, scoreLimit }: {
                 <h2 id="match-summary-title">Resum de la partida</h2>
                 <span>{formatMatchDate(match.createdAt)}</span>
             </header>
-            {winners.length > 0 && (
-                <p className="summary-winner">
-                    {winners.length > 1 ? "Empat · " : "Guanya "}
-                    <strong>{winners.map((player) => player.name).join(" i ")}</strong>
-                </p>
-            )}
             <figure className="match-chart">
                 <figcaption>{loveLetter ? "Rondes guanyades acumulades" : "Punts acumulats per ronda"}</figcaption>
                 <svg viewBox={`0 0 ${width} ${height}`} role="img"

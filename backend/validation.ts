@@ -1,3 +1,4 @@
+import { getGameMode } from "./domain/games.ts";
 import type { GameId } from "./domain/games.ts";
 import type { LibraryGameInput } from "./domain/contracts.ts";
 import { maxProfilePhotoBytes, maxProfilePhotoSide } from "./domain/player.ts";
@@ -52,7 +53,8 @@ export function parseMatch(value: unknown, gameId: GameId): ScoreGameMatch | nul
     const { id, createdAt, playerIds, rounds } = value;
     if (!rounds.every((round) => isScoreRound(round, playerIds)) ||
         new Set(rounds.map((round) => round.id)).size !== rounds.length ||
-        (gameId === "skull-king" && rounds.length > 10)) return null;
+        (gameId === "skull-king" && rounds.length > 10) ||
+        (gameId === "7-wonders" && rounds.length !== 1)) return null;
 
     if (gameId === "love-letter" && (
         !getLoveLetterTarget(playerIds.length) ||
@@ -60,10 +62,8 @@ export function parseMatch(value: unknown, gameId: GameId): ScoreGameMatch | nul
             !getLoveLetterRoundWinner(round, playerIds))
     )) return null;
 
-    return {
-        id, createdAt, playerIds, rounds,
-        ...(gameId === "skull-king" || gameId === "love-letter" ? { gameMode: gameId } : {}),
-    };
+    const gameMode = getGameMode(gameId);
+    return { id, createdAt, playerIds, rounds, ...(gameMode ? { gameMode } : {}) };
 }
 
 function isProfileJpeg(photo: Buffer) {
