@@ -14,6 +14,8 @@ Per comprovar el projecte, executa `npm run build` i `npm run lint` a l'arrel.
 
 Els dos projectes de Vercel es connecten al mateix repositori GitHub. `puntuem` es desplega des de `frontend/` i inclou els fitxers compartits de `backend/domain/`. `puntuem-api` es desplega des de `backend/` i rep `DATABASE_URL` de Neon a producció. El `vercel.json` del frontend redirigeix `/api` al projecte de l'API.
 
+Quan actualitzis l'esquema, executa `npm --prefix backend run db:setup` amb la connexió de l'entorn de destinació abans del desplegament. Les fotos que es pugen des de Jugadors es desen a PostgreSQL com a JPEG i es carreguen a través de l'API.
+
 Si publiques el frontend en un altre proveïdor, configura `VITE_API_URL` amb l'origen de l'API i incorpora l'origen del frontend a `FRONTEND_ORIGINS` al backend.
 
 ## Estadístiques

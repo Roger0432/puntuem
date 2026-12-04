@@ -16,7 +16,6 @@ export function GamesPage({ games, matches }: { games: Game[]; matches: SavedMat
                         <a className="game-card" href={`#${game.id}`} key={game.id}>
                             <img className="game-cover" src={game.cover} alt="" />
                             <div className="game-info">
-                                <p>{game.category}</p>
                                 <h2>{game.name}</h2>
                                 {open > 0 && <span className="game-progress">{open} {open === 1 ? "partida en curs" : "partides en curs"}</span>}
                             </div>

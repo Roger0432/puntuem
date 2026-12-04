@@ -20,7 +20,7 @@ export function AppHeader({ page, dark, onToggleTheme }: AppHeaderProps) {
                     Jocs
                 </a>
                 <a className={`nav-link ${page === "ranking" ? "active" : ""}`} href="#ranking" aria-current={page === "ranking" ? "page" : undefined}>
-                    Rànquing global
+                    Rànquing
                 </a>
                 <a className={`nav-link ${page === "players" ? "active" : ""}`} href="#jugadors" aria-current={page === "players" ? "page" : undefined}>
                     Jugadors

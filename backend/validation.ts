@@ -1,4 +1,5 @@
 import type { GameId } from "./domain/games.ts";
+import { maxProfilePhotoBytes, maxProfilePhotoSide } from "./domain/player.ts";
 import type { ScoreGameMatch, ScoreRound } from "./domain/scoreGame.ts";
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -42,15 +43,51 @@ export function parseMatch(value: unknown, gameId: GameId): ScoreGameMatch | nul
     return { id, createdAt, playerIds, rounds, ...(gameId === "skull-king" ? { gameMode: gameId } : {}) };
 }
 
+function isProfileJpeg(photo: Buffer) {
+    if (photo.length < 5 || photo.length > maxProfilePhotoBytes ||
+        photo[0] !== 0xff || photo[1] !== 0xd8 || photo[2] !== 0xff ||
+        photo.at(-2) !== 0xff || photo.at(-1) !== 0xd9) return false;
+
+    // Find the baseline or progressive frame header before the compressed pixels.
+    let offset = 2;
+    while (offset + 3 < photo.length && photo[offset] === 0xff) {
+        while (photo[offset] === 0xff) offset++;
+        const marker = photo[offset++];
+        if (marker === 0xda || marker === 0xd9 || offset + 2 > photo.length) return false;
+        const length = photo.readUInt16BE(offset);
+        if (length < 2 || offset + length > photo.length) return false;
+        if (marker === 0xc0 || marker === 0xc2) {
+            if (length < 8) return false;
+            const height = photo.readUInt16BE(offset + 3);
+            const width = photo.readUInt16BE(offset + 5);
+            return Math.min(width, height) >= 1 && Math.max(width, height) <= maxProfilePhotoSide;
+        }
+        offset += length;
+    }
+    return false;
+}
+
 export function parseProfile(value: unknown) {
-    if (!isRecord(value) || typeof value.name !== "string" || typeof value.avatar !== "string") return null;
+    if (!isRecord(value) || typeof value.name !== "string") return null;
     const name = value.name.trim();
+    if (!name || name.length > 50) return null;
+
+    if (value.photo !== undefined) {
+        if (typeof value.photo !== "string" || value.photo.length > Math.ceil(maxProfilePhotoBytes / 3) * 4 ||
+            value.photo.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value.photo)) return null;
+        const photo = Buffer.from(value.photo, "base64");
+        if (!isProfileJpeg(photo)) return null;
+        return { name, avatar: null, photo };
+    }
+
+    if (value.avatar === undefined) return { name, avatar: null, photo: null };
+    if (typeof value.avatar !== "string") return null;
     const avatar = value.avatar.trim() || "/profile-photos/default.svg";
-    if (!name || name.length > 50 || avatar.length > 1000) return null;
-    if (/^\/profile-photos\/[\w.-]+\.(?:png|jpe?g|webp|svg)$/i.test(avatar)) return { name, avatar };
+    if (avatar.length > 1000) return null;
+    if (/^\/profile-photos\/[\w.-]+\.(?:png|jpe?g|webp|svg)$/i.test(avatar)) return { name, avatar, photo: null };
     try {
         const url = new URL(avatar);
-        return url.protocol === "https:" && !url.username && !url.password ? { name, avatar } : null;
+        return url.protocol === "https:" && !url.username && !url.password ? { name, avatar, photo: null } : null;
     } catch {
         return null;
     }

@@ -4,69 +4,58 @@ import "./RankingPage.css";
 type RankingPageProps = {
     players: Player[];
     wins: Record<string, number>;
+    onViewPhoto: (player: Player) => void;
 };
 
-export function RankingPage({ players, wins }: RankingPageProps) {
-    const rankedPlayers = [...players].sort(
-        (first, second) =>
-            (wins[second.id] ?? 0) - (wins[first.id] ?? 0) ||
-            first.name.localeCompare(second.name, "ca"),
-    );
-    const podiumPlayers = rankedPlayers.slice(0, 3);
-    const remainingPlayers = rankedPlayers.slice(3);
+export function RankingPage({ players, wins, onViewPhoto }: RankingPageProps) {
+    const first = players[0];
+    const high = first ? wins[first.id] : 0;
+    const leader = high > 0 && !players.slice(1).some((player) => wins[player.id] === high) ? first : null;
+    const number = new Intl.NumberFormat("ca");
 
     return (
         <section className="ranking-page" id="ranking" aria-labelledby="ranking-title">
-            <div className="section-heading ranking-heading">
-                <h1 id="ranking-title">Rànquing global</h1>
-                <span className="trophy-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none">
-                        <path d="M8 4h8v4a4 4 0 0 1-8 0V4Z" />
-                        <path d="M8 6H5v2a4 4 0 0 0 4 4m7-6h3v2a4 4 0 0 1-4 4m-3 0v4m-3 3h6m-5-3h4" />
-                    </svg>
-                </span>
-            </div>
-            <div className="ranking-column-heading"><span>Partides guanyades</span></div>
-            {rankedPlayers.length === 0 ? (
-                <div className="ranking-empty">
-                    <span className="empty-cup" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <path d="M8 4h8v4a4 4 0 0 1-8 0V4Z" />
-                            <path d="M8 6H5v2a4 4 0 0 0 4 4m7-6h3v2a4 4 0 0 1-4 4m-3 0v4m-3 3h6m-5-3h4" />
-                        </svg>
-                    </span>
-                    <p>Encara no hi ha jugadors</p>
+            <header className="ranking-heading">
+                <h1 id="ranking-title">Rànquing</h1>
+                <p>Victòries en partides acabades</p>
+            </header>
+            {leader && (
+                <div className="ranking-leader">
+                    <button className="leader-photo" type="button" onClick={() => onViewPhoto(leader)}
+                        aria-label={`Amplia la foto de ${leader.name}`}>
+                        <img src={leader.avatar} alt="" />
+                    </button>
+                    <div className="leader-info">
+                        <span>Al capdavant</span>
+                        <strong>{leader.name}</strong>
+                    </div>
+                    <div className="leader-total"><strong>{number.format(high)}</strong><span>{high === 1 ? "victòria" : "victòries"}</span></div>
                 </div>
-            ) : (
-                <>
-                    <ol className="ranking-podium" aria-label="Top 3 del rànquing">
-                        {[podiumPlayers[1], podiumPlayers[0], podiumPlayers[2]]
-                            .filter((player): player is Player => player !== undefined)
-                            .map((player) => {
-                                const position = podiumPlayers.indexOf(player) + 1;
-                                return (
-                                    <li className={`podium-card podium-place-${position}`} key={player.id}>
-                                        <span className="podium-place">{position}</span>
-                                        <span className="podium-avatar"><img src={player.avatar} alt="" /></span>
-                                        <span className="podium-player-name">{player.name}</span>
-                                        <strong className="podium-wins">{wins[player.id] ?? 0}</strong>
-                                    </li>
-                                );
-                            })}
-                    </ol>
-                    {remainingPlayers.length > 0 && (
-                        <ol className="ranking-list" start={4} aria-label="Resta del rànquing">
-                            {remainingPlayers.map((player, index) => (
-                                <li className="ranking-row" key={player.id}>
-                                    <span className="ranking-position">{index + 4}</span>
-                                    <span className="player-avatar"><img src={player.avatar} alt="" /></span>
-                                    <span className="ranked-player-name">{player.name}</span>
-                                    <strong className="player-wins">{wins[player.id] ?? 0}</strong>
-                                </li>
-                            ))}
-                        </ol>
-                    )}
-                </>
+            )}
+            {high === 0 && <p className="ranking-empty">Encara no s’ha acabat cap partida.</p>}
+            {players.length > 0 && (
+                <ol className="ranking-table" aria-label="Classificació per victòries">
+                    {players.map((player) => {
+                        const winsCount = wins[player.id];
+                        const position = players.findIndex((entry) => wins[entry.id] === winsCount) + 1;
+                        return (
+                            <li className="ranking-entry" key={player.id} data-podium={high > 0 && position <= 3 ? position : undefined}>
+                                <span className="rank-place">{high === 0 ? "—" : position}</span>
+                                <button className="rank-photo" type="button" onClick={() => onViewPhoto(player)}
+                                    aria-label={`Amplia la foto de ${player.name}`}>
+                                    <img src={player.avatar} alt="" loading="lazy" />
+                                </button>
+                                <span className="rank-name">{player.name}</span>
+                                <strong className="rank-wins">{number.format(winsCount)}
+                                    <span className="visually-hidden"> {winsCount === 1 ? "victòria" : "victòries"}</span>
+                                </strong>
+                                <span className="rank-bar" aria-hidden="true">
+                                    {high > 0 && <span style={{ width: `${winsCount / high * 100}%` }} />}
+                                </span>
+                            </li>
+                        );
+                    })}
+                </ol>
             )}
         </section>
     );

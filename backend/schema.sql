@@ -11,6 +11,11 @@ CREATE TABLE IF NOT EXISTS players (
     revision integer NOT NULL DEFAULT 1
 );
 
+CREATE TABLE IF NOT EXISTS player_photos (
+    player_id text PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+    image bytea NOT NULL CHECK (octet_length(image) BETWEEN 5 AND 358400)
+);
+
 CREATE TABLE IF NOT EXISTS matches (
     game_id text NOT NULL REFERENCES games(id),
     id text NOT NULL,

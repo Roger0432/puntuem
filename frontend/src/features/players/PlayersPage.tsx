@@ -1,32 +1,48 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SavedPlayer } from "../../../../backend/domain/contracts.ts";
-import type { Player } from "../../types/player";
+import type { Player, PlayerUpdate } from "../../../../backend/domain/player.ts";
+import { encodePhoto, photoAccept } from "./profilePhoto";
 import "./PlayersPage.css";
 
-export function PlayersPage({ players, onViewPhoto, onSave }: {
-    players: SavedPlayer[];
-    onViewPhoto: (player: Player) => void;
-    onSave: (player: Player, revision?: number) => Promise<void>;
+type SavePlayer = (player: PlayerUpdate, revision?: number) => Promise<void>;
+type EditablePlayer = Player & { revision?: number };
+
+function ProfileEditor({ player, onClose, onSave }: {
+    player: EditablePlayer; onClose: () => void; onSave: SavePlayer;
 }) {
-    const [draft, setDraft] = useState<(Player & { revision?: number }) | null>(null);
+    const dialog = useRef<HTMLDialogElement>(null);
+    const [name, setName] = useState(player.name);
+    const [photo, setPhoto] = useState<string>();
+    const [preparing, setPreparing] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
-    const sorted = players.toSorted((first, second) => first.name.localeCompare(second.name, "ca"));
+    const busy = preparing || saving;
+    const preview = photo ? `data:image/jpeg;base64,${photo}` : player.avatar;
 
-    function edit(player?: SavedPlayer) {
-        setDraft(player ?? { id: crypto.randomUUID(), name: "", avatar: "" });
+    useEffect(() => {
+        dialog.current?.showModal();
+    }, []);
+
+    async function choosePhoto(file: File) {
+        setPreparing(true);
         setError("");
+        try {
+            setPhoto(await encodePhoto(file));
+        } catch (error) {
+            setError((error as Error).message);
+        } finally {
+            setPreparing(false);
+        }
     }
 
     async function submit(event: React.FormEvent) {
         event.preventDefault();
-        if (!draft || saving) return;
+        if (!name.trim() || busy) return;
         setSaving(true);
         setError("");
         try {
-            const { id, name, avatar, revision } = draft;
-            await onSave({ id, name, avatar }, revision);
-            setDraft(null);
+            await onSave({ id: player.id, name, photo }, player.revision);
+            onClose();
         } catch (error) {
             setError((error as Error).message);
         } finally {
@@ -35,36 +51,70 @@ export function PlayersPage({ players, onViewPhoto, onSave }: {
     }
 
     return (
+        <dialog ref={dialog} className="profile-dialog" aria-labelledby="profile-editor-title"
+            onCancel={(event) => { if (busy) event.preventDefault(); else onClose(); }}>
+            <form className="profile-form" onSubmit={(event) => void submit(event)}>
+                <h2 id="profile-editor-title">{player.revision ? "Edita el perfil" : "Nou jugador"}</h2>
+                <div className="profile-photo-field">
+                    <img src={preview} alt="Previsualització de la foto de perfil" />
+                    <label className="profile-file control secondary">
+                        {preparing ? "Preparant la foto…" : "Tria una foto"}
+                        <input type="file" className="visually-hidden" accept={photoAccept} disabled={busy}
+                            onChange={(event) => {
+                                const file = event.currentTarget.files?.[0];
+                                event.currentTarget.value = "";
+                                if (file) void choosePhoto(file);
+                            }} />
+                    </label>
+                </div>
+                <label className="profile-name-field">
+                    Nom
+                    <input required maxLength={50} value={name} disabled={saving}
+                        onChange={(event) => setName(event.target.value)} />
+                </label>
+                {error && <p role="alert" className="error-message">{error}</p>}
+                <div className="profile-form-actions">
+                    <button className="control secondary" type="button" disabled={busy} onClick={onClose}>Cancel·la</button>
+                    <button className="control primary" type="submit" disabled={busy || !name.trim()}>
+                        {saving ? "Desant…" : "Desa el perfil"}
+                    </button>
+                </div>
+            </form>
+        </dialog>
+    );
+}
+
+export function PlayersPage({ players, onViewPhoto, onSave }: {
+    players: SavedPlayer[];
+    onViewPhoto: (player: Player) => void;
+    onSave: SavePlayer;
+}) {
+    const [editing, setEditing] = useState<EditablePlayer | null>(null);
+    const sorted = players.toSorted((first, second) => first.name.localeCompare(second.name, "ca"));
+
+    return (
         <section className="players-page" id="jugadors" aria-labelledby="players-title">
-            <div className="section-heading">
+            <header className="profiles-heading">
                 <h1 id="players-title">Jugadors</h1>
-                <button className="control primary" disabled={saving} onClick={() => edit()} type="button">+ Afegeix</button>
-            </div>
-            {draft && (
-                <form className="profile-form surface" onSubmit={(event) => void submit(event)}>
-                    <h2>{draft.revision ? "Edita el perfil" : "Nou jugador"}</h2>
-                    <label>Nom<input required maxLength={50} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label>
-                    <label>Enllaç de la foto<input placeholder="https://…" maxLength={1000} value={draft.avatar} onChange={(event) => setDraft({ ...draft, avatar: event.target.value })} /></label>
-                    {error && <p role="alert" className="error-message">{error}</p>}
-                    <div className="profile-form-actions">
-                        <button className="control secondary" type="button" disabled={saving} onClick={() => setDraft(null)}>Cancel·la</button>
-                        <button className="control primary" type="submit" disabled={saving}>{saving ? "Desant…" : "Desa el perfil"}</button>
-                    </div>
-                </form>
-            )}
-            <ul className="players-list">
+                <button className="control primary" type="button"
+                    onClick={() => setEditing({ id: crypto.randomUUID(), name: "", avatar: "/profile-photos/default.svg" })}>
+                    + Afegeix
+                </button>
+            </header>
+            <ul className="profiles-grid">
                 {sorted.map((player) => (
-                    <li className="player-management-row surface" key={player.id}>
-                        <button className="profile-avatar" type="button" onClick={() => onViewPhoto(player)}
+                    <li className="profile-card" key={player.id}>
+                        <button className="profile-portrait" type="button" onClick={() => onViewPhoto(player)}
                             aria-label={`Amplia la foto de ${player.name}`}>
-                            <img src={player.avatar} alt="" />
+                            <img src={player.avatar} alt="" loading="lazy" />
                         </button>
-                        <span className="managed-player-name">{player.name}</span>
-                        <button className="control secondary" type="button" disabled={saving}
-                            onClick={() => { edit(player); window.scrollTo({ top: 0 }); }} aria-label={`Edita ${player.name}`}>Edita</button>
+                        <span className="profile-name">{player.name}</span>
+                        <button className="control secondary profile-edit" type="button" onClick={() => setEditing(player)}
+                            aria-label={`Edita ${player.name}`}>Edita</button>
                     </li>
                 ))}
             </ul>
+            {editing && <ProfileEditor key={editing.id} player={editing} onSave={onSave} onClose={() => setEditing(null)} />}
         </section>
     );
 }

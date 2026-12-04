@@ -1,7 +1,7 @@
 import type { AppData, SavedMatch, SavedPlayer } from "../../../backend/domain/contracts.ts";
 import type { GameId } from "./games";
 import type { ScoreGameMatch } from "../types/scoreGame";
-import type { Player } from "../types/player";
+import type { PlayerUpdate } from "../../../backend/domain/player.ts";
 
 const baseUrl = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
 
@@ -37,7 +37,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     return response.json();
 }
 
-export const getData = (signal?: AbortSignal) => request<AppData>("/data", { signal });
+function withAvatarOrigin(player: SavedPlayer) {
+    return player.avatar.startsWith("/api/") ? { ...player, avatar: baseUrl + player.avatar } : player;
+}
+
+export async function getData(signal?: AbortSignal) {
+    const data = await request<AppData>("/data", { signal });
+    return { ...data, players: data.players.map(withAvatarOrigin) };
+}
 
 export function saveMatch(gameId: GameId, match: ScoreGameMatch, revision?: number) {
     return request<SavedMatch | { imported: false }>(`/games/${gameId}/matches/${match.id}`, {
@@ -54,10 +61,11 @@ export function removeMatch(match: SavedMatch) {
     });
 }
 
-export function savePlayer(profile: Player, revision?: number) {
-    return request<SavedPlayer>(revision ? `/players/${profile.id}` : "/players", {
+export async function savePlayer(profile: PlayerUpdate, revision?: number) {
+    const saved = await request<SavedPlayer>(revision ? `/players/${profile.id}` : "/players", {
         method: revision ? "PUT" : "POST",
         body: JSON.stringify(profile),
         headers: revision ? { "If-Match": `"${revision}"` } : {},
     });
+    return withAvatarOrigin(saved);
 }

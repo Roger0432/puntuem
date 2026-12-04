@@ -60,15 +60,6 @@ function App() {
         }
     }, [theme]);
 
-    useEffect(() => {
-        if (!selectedPlayer) return;
-        function closeOnEscape(event: KeyboardEvent) {
-            if (event.key === "Escape") setSelectedPlayer(null);
-        }
-        window.addEventListener("keydown", closeOnEscape);
-        return () => window.removeEventListener("keydown", closeOnEscape);
-    }, [selectedPlayer]);
-
     return (
         <div className="app-shell">
             {!inMatch && <AppHeader page={page} dark={theme === "dark"} onToggleTheme={() =>
@@ -84,11 +75,11 @@ function App() {
                 {store.saveError && <p className="app-notice error-message" role="alert">{store.saveError}</p>}
                 {page === "games" && <GamesPage games={games} matches={matches} />}
                 {game && <ScoreGamePage key={game.id} game={game} store={store}
-                    activeId={activeMatchId} onActiveChange={setActiveMatchId} />}
+                    activeId={activeMatchId} onActiveChange={setActiveMatchId} onViewPhoto={setSelectedPlayer} />}
                 {page === "players" && data && (
                     <PlayersPage players={players} onViewPhoto={setSelectedPlayer} onSave={store.editPlayer} />
                 )}
-                {ranking && <RankingPage players={ranking.rankedPlayers} wins={ranking.wins} />}
+                {ranking && <RankingPage players={ranking.rankedPlayers} wins={ranking.wins} onViewPhoto={setSelectedPlayer} />}
             </main>
             {selectedPlayer && <AvatarLightbox player={selectedPlayer} onClose={() => setSelectedPlayer(null)} />}
         </div>

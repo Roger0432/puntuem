@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { SavedMatch } from "../../../../backend/domain/contracts.ts";
 import type { Game } from "../../data/games";
 import type { AppStore } from "../../data/useAppData";
@@ -6,6 +6,7 @@ import type { Player } from "../../types/player";
 import type { ScoreGameMatch, ScoreRound } from "../../types/scoreGame";
 import { blankRound, recalculateRound, shownBidHit, shownBonus, withPlayers } from "./matchEditing";
 import { formatMatchDate, getMatchTotals, getMatchWinners, isMatchFinished } from "./model";
+import { MatchSummary } from "./MatchSummary";
 import "./ScoreGamePage.css";
 
 function PlayerPicker({ players, ids, onChange }: { players: Player[]; ids: string[]; onChange: (ids: string[]) => void }) {
@@ -103,9 +104,10 @@ function ScoreInput({ player, value, onChange, label, step = 1, min = -Infinity,
     );
 }
 
-function RoundEditor({ players, round, number, skullKing, onChange }: {
+function RoundEditor({ players, round, number, skullKing, onChange, onViewPhoto }: {
     players: Player[]; round: ScoreRound; number: number; skullKing: boolean;
     onChange: (change: (current: ScoreRound) => ScoreRound) => void;
+    onViewPhoto: (player: Player) => void;
 }) {
     return (
         <ul className="score-rows">
@@ -115,8 +117,11 @@ function RoundEditor({ players, round, number, skullKing, onChange }: {
                 const hit = shownBidHit(round, id);
                 return (
                     <li key={id} className={`score-row surface${skullKing ? " skull-row" : ""}`}>
+                        <button className="score-player" type="button" onClick={() => onViewPhoto(player)}
+                            aria-label={`Amplia la foto de ${player.name}`}>
+                            <img src={player.avatar} alt="" /><strong>{player.name}</strong>
+                        </button>
                         {skullKing && <strong className="skull-round-points">{round.scores[id] ?? "—"} <small>pts</small></strong>}
-                        <div className="score-player"><img src={player.avatar} alt="" /><strong>{player.name}</strong></div>
                         {skullKing ? (
                                 <div className="skull-controls">
                                         <ScoreInput player={player} value={bid} label="Aposta" min={0} max={number} compact
@@ -195,8 +200,9 @@ function MatchStandings({ match, players, highestWins }: {
     );
 }
 
-function MatchEditor({ game, match, players, store, onBack }: {
+function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
     game: Game; match: SavedMatch; players: Player[]; store: AppStore; onBack: () => void;
+    onViewPhoto: (player: Player) => void;
 }) {
     const [selectedRound, setSelectedRound] = useState<string | null>(null);
     const [roster, setRoster] = useState<string[] | null>(null);
@@ -209,6 +215,10 @@ function MatchEditor({ game, match, players, store, onBack }: {
     const participants = match.playerIds.flatMap((id) => players.find((player) => player.id === id) ?? []);
     const canAddRound = !finished && (!skullKing || match.rounds.length < game.scoreLimit);
     const update = (change: (current: ScoreGameMatch) => ScoreGameMatch) => store.updateMatch(match, change);
+
+    useEffect(() => {
+        if (finished) window.scrollTo({ top: 0, behavior: "instant" });
+    }, [finished]);
 
     function addRound() {
         const next = blankRound(match.playerIds, skullKing);
@@ -249,10 +259,14 @@ function MatchEditor({ game, match, players, store, onBack }: {
     return (
         <section className="score-game-page match-editor">
             <div className="game-topline">
-                <button type="button" className="control secondary" onClick={onBack}>← Partides</button>
+                <button type="button" className="control secondary match-back" onClick={onBack} aria-label="Torna a les partides">
+                    <svg aria-hidden="true" viewBox="0 0 16 16" width="18" height="18" fill="none">
+                        <path d="m10 3-5 5 5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                </button>
                 <h1>{game.name}</h1>
             </div>
-
+            {finished && <MatchSummary match={match} players={participants} scoreLimit={game.scoreLimit} />}
             <div className="round-controls" id="round-controls">
                 {round ? (
                     <>
@@ -269,6 +283,7 @@ function MatchEditor({ game, match, players, store, onBack }: {
 
             {round && (
                 <RoundEditor key={round.id} players={participants} round={round} number={index + 1} skullKing={skullKing}
+                    onViewPhoto={onViewPhoto}
                     onChange={(change) => update((current) => ({
                         ...current,
                         rounds: current.rounds.map((item, position) => {
@@ -278,6 +293,7 @@ function MatchEditor({ game, match, players, store, onBack }: {
                         }),
                     }))} />
             )}
+            <MatchStandings match={match} players={participants} highestWins={skullKing} />
             <details className="match-options surface">
                 <summary>Opcions de la partida</summary>
                 <div className="options-actions">
@@ -294,17 +310,17 @@ function MatchEditor({ game, match, players, store, onBack }: {
                 )}
                 {error && <p className="error-message" role="alert">{error}</p>}
             </details>
-            <MatchStandings match={match} players={participants} highestWins={skullKing} />
             <div className="match-bottom">
                 <span role="status">{store.pendingMatches ? "Desant…" : store.saveError ? "Revisa els canvis" : finished ? "Partida acabada" : ""}</span>
-                {canAddRound && <button className="control primary" type="button" onClick={addRound}>+ Afegeix ronda</button>}
+                {canAddRound && <button className="control primary" type="button" onClick={addRound}>Següent ronda</button>}
             </div>
         </section>
     );
 }
 
-export function ScoreGamePage({ game, store, activeId, onActiveChange }: {
+export function ScoreGamePage({ game, store, activeId, onActiveChange, onViewPhoto }: {
     game: Game; store: AppStore; activeId: string | null; onActiveChange: (id: string | null) => void;
+    onViewPhoto: (player: Player) => void;
 }) {
     const [showSetup, setShowSetup] = useState<boolean | null>(null);
     const data = store.data;
@@ -321,7 +337,8 @@ export function ScoreGamePage({ game, store, activeId, onActiveChange }: {
     }
 
     if (active) {
-        return <MatchEditor key={active.id} game={game} match={active} players={players} store={store} onBack={() => openMatch(null)} />;
+        return <MatchEditor key={active.id} game={game} match={active} players={players} store={store}
+            onBack={() => openMatch(null)} onViewPhoto={onViewPhoto} />;
     }
 
     return (
@@ -329,11 +346,7 @@ export function ScoreGamePage({ game, store, activeId, onActiveChange }: {
             <div className="game-topline"><a className="control secondary" href="#jocs">← Jocs</a></div>
             <header className="game-heading">
                 <img src={game.cover} alt="" />
-                <div>
-                    <p>{game.category}</p>
-                    <h1>{game.name}</h1>
-                    <details className="game-rules"><summary>Com es puntua</summary><p>{game.summary}</p></details>
-                </div>
+                <h1>{game.name}</h1>
             </header>
             {data && (
                 <>

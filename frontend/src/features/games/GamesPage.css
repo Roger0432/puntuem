@@ -28,7 +28,6 @@
 }
 
 .game-info { min-width: 0; padding: 17px 58px 18px 17px; }
-.game-info p { margin: 0 0 5px; font-size: .8rem; color: var(--muted); }
 .game-info h2 { margin: 0; font: 600 1.65rem/1.05 Georgia, serif; letter-spacing: -.04em; }
 
 .game-arrow {

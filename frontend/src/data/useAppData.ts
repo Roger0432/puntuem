@@ -3,7 +3,7 @@ import type { AppData, SavedMatch } from "../../../backend/domain/contracts.ts";
 import type { GameId } from "./games";
 import type { ScoreGameMatch } from "../types/scoreGame";
 import { ApiError, getData, removeMatch, saveMatch, savePlayer } from "./api";
-import type { Player } from "../types/player";
+import type { PlayerUpdate } from "../../../backend/domain/player.ts";
 
 type SaveQueue = {
     saved: SavedMatch;
@@ -124,7 +124,7 @@ export function useAppData() {
         }
     }
 
-    async function editPlayer(player: Player, revision?: number) {
+    async function editPlayer(player: PlayerUpdate, revision?: number) {
         mutations.current++;
         try {
             const saved = await savePlayer(player, revision);

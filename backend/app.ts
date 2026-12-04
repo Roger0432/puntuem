@@ -33,6 +33,19 @@ app.use(express.json({ limit: "1mb" }));
 const matchColumns = `id, game_id AS "gameId", created_at AS "createdAt",
     player_ids AS "playerIds", rounds, revision,
     CASE WHEN game_id = 'skull-king' THEN 'skull-king' END AS "gameMode"`;
+const playerColumns = "id, name, avatar, revision";
+
+function avatarPath(id: string, revision: number) {
+    return `/api/players/${id}/avatar?v=${revision}`;
+}
+
+function savePhotoFrom(playerQuery: string, photoParam: string) {
+    return `WITH saved AS (${playerQuery}), photo AS (
+        INSERT INTO player_photos (player_id, image)
+        SELECT id, ${photoParam}::bytea FROM saved WHERE ${photoParam}::bytea IS NOT NULL
+        ON CONFLICT (player_id) DO UPDATE SET image = EXCLUDED.image
+    ) SELECT * FROM saved`;
+}
 
 function serializeMatch<T extends { gameMode: string | null }>(row: T) {
     const { gameMode, ...rest } = row;
@@ -48,7 +61,8 @@ app.get("/api/data", async (_request, response) => {
     const { rows: [data] } = await database().query(`
         SELECT
             (SELECT coalesce(jsonb_agg(details ORDER BY position), '[]') FROM games) AS games,
-            (SELECT coalesce(jsonb_agg(p ORDER BY name), '[]') FROM players AS p) AS players,
+            (SELECT coalesce(jsonb_agg(p ORDER BY name), '[]')
+             FROM (SELECT ${playerColumns} FROM players) AS p) AS players,
             (SELECT coalesce(jsonb_agg(m ORDER BY m."createdAt" DESC), '[]')
              FROM (SELECT ${matchColumns} FROM matches) AS m) AS matches
     `);
@@ -63,16 +77,35 @@ app.get("/api/statistics", async (_request, response) => {
     response.json(rows);
 });
 
+app.get("/api/players/:id/avatar", async (request, response) => {
+    if (!isId(request.params.id)) {
+        response.sendStatus(404);
+        return;
+    }
+    const { rows: [photo] } = await database().query<{ image: Uint8Array }>(
+        `SELECT image FROM player_photos JOIN players ON id = player_id
+         WHERE player_id = $1 AND avatar LIKE '/api/players/%'`, [request.params.id],
+    );
+    if (!photo) {
+        response.sendStatus(404);
+        return;
+    }
+    response.set("Cache-Control", "public, max-age=300");
+    response.set("X-Content-Type-Options", "nosniff");
+    response.type("image/jpeg").send(Buffer.from(photo.image));
+});
+
 app.post("/api/players", async (request, response) => {
     const profile = parseProfile(request.body);
     if (!profile || !isId(request.body.id)) {
-        response.status(400).json({ error: "El nom o l'adreça de la foto no són vàlids." });
+        response.status(400).json({ error: "El nom o la foto de perfil no són vàlids." });
         return;
     }
     const { rows: [player] } = await database().query(
-        "INSERT INTO players (id, name, avatar) VALUES ($1, $2, $3) " +
-        "ON CONFLICT (id) DO NOTHING RETURNING *",
-        [request.body.id, profile.name, profile.avatar],
+        savePhotoFrom(`INSERT INTO players (id, name, avatar) VALUES ($1, $2, $3)
+            ON CONFLICT (id) DO NOTHING RETURNING ${playerColumns}`, "$4"),
+        [request.body.id, profile.name,
+            profile.photo ? avatarPath(request.body.id, 1) : profile.avatar ?? "/profile-photos/default.svg", profile.photo],
     );
     response.status(player ? 201 : 409).json(player ?? { error: "Aquest jugador ja existeix." });
 });
@@ -81,13 +114,14 @@ app.put("/api/players/:id", async (request, response) => {
     const profile = parseProfile(request.body);
     const revision = getRevision(request.get("If-Match"));
     if (!profile || !revision || !isId(request.params.id)) {
-        response.status(400).json({ error: "El nom o l'adreça de la foto no són vàlids." });
+        response.status(400).json({ error: "El nom o la foto de perfil no són vàlids." });
         return;
     }
     const { rows: [player] } = await database().query(
-        "UPDATE players SET name = $1, avatar = $2, revision = revision + 1 " +
-        "WHERE id = $3 AND revision = $4 RETURNING *",
-        [profile.name, profile.avatar, request.params.id, revision],
+        savePhotoFrom(`UPDATE players SET name = $1, avatar = COALESCE($2::text, avatar), revision = revision + 1
+            WHERE id = $4 AND revision = $5 RETURNING ${playerColumns}`, "$3"),
+        [profile.name, profile.photo ? avatarPath(request.params.id, revision + 1) : profile.avatar,
+            profile.photo, request.params.id, revision],
     );
     response.status(player ? 200 : 409).json(player ?? { error: "Algú ha canviat aquest perfil. Torna'l a obrir per editar-lo." });
 });

@@ -32,9 +32,6 @@
 .game-topline { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .game-heading { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center; gap: 16px; }
 .game-heading > img { width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--soft); border-radius: 18px; padding: 7px; }
-.game-heading > div > p { margin: 0 0 4px; color: var(--muted); font-size: .82rem; }
-.game-rules summary { color: var(--green); font-weight: 650; cursor: pointer; min-height: 44px; align-content: center; }
-.game-rules p { margin: 0; color: var(--muted); line-height: 1.5; }
 .game-menu-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
 .game-menu-actions:empty { display: none; }
 .game-menu-actions > * { flex: 1 1 160px; }
@@ -80,14 +77,20 @@
 .tile-result { max-width: 26ch; color: var(--green); font-size: .84rem; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 .tile-result span { margin-left: 4px; }
 .page-content.match-content { padding-top: 12px; }
-.match-editor .game-topline { margin-bottom: 8px; }
+.match-editor .game-topline { justify-content: flex-start; margin-bottom: 8px; }
 .match-editor .game-topline h1 { font-size: clamp(1.45rem, 5vw, 2.2rem); }
+.match-back { flex: 0 0 44px; }
 
 .round-controls { display: flex; gap: 7px; margin: 14px 0 8px; }
 .round-controls select { flex: 1; font-weight: 700; text-align: center; }
 .score-rows { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .score-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 6px 8px; }
-.score-player { display: flex; min-width: 0; align-items: center; gap: 7px; overflow-wrap: anywhere; }
+.score-player {
+    display: flex; min-width: 0; min-height: 35px; align-items: center; gap: 7px;
+    padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit;
+    text-align: left; overflow-wrap: anywhere; cursor: zoom-in;
+}
+.score-player strong { min-width: 0; }
 .score-control { display: grid; grid-template-columns: 44px minmax(36px, 64px) 44px; min-width: 0; }
 .score-control button,
 .score-control input {
@@ -119,11 +122,12 @@
 .score-control button:active:not(:disabled) { filter: brightness(.85); }
 .score-control button:first-child { border-radius: 10px 0 0 10px; }
 .score-control button:last-child { border-radius: 0 10px 10px 0; }
-.skull-row { grid-template-columns: auto minmax(0, 1fr); gap: 5px 8px; padding: 6px 8px; }
-.skull-round-points { min-width: 3.4rem; padding: 4px 6px; border-radius: 7px; color: var(--ink); background: var(--soft); }
+.skull-row { gap: 5px 8px; padding: 6px 8px; }
+.skull-round-points { min-width: 3.4rem; padding: 4px 6px; border-radius: 7px; color: var(--ink); background: var(--soft); text-align: right; }
 .skull-round-points small { color: var(--muted); font-weight: 500; }
-.skull-controls { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) 50px minmax(0, 1fr); gap: 6px; }
-.skull-controls .score-control { grid-template-columns: clamp(28px, 8.5vw, 44px) minmax(0, 1fr) clamp(28px, 8.5vw, 44px); font-size: 1rem; }
+.skull-controls { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) clamp(62px, 23%, 116px) minmax(0, 1fr); gap: 6px; }
+.skull-controls .score-control { grid-template-columns: clamp(26px, 8vw, 44px) minmax(0, 1fr) clamp(26px, 8vw, 44px); font-size: 1rem; }
+.skull-controls .score-control button:not(:disabled) { background: var(--stepper); color: var(--on-stepper); border-color: var(--control-line); }
 .hit-toggle {
     display: grid;
     min-height: 44px;
@@ -138,7 +142,7 @@
     line-height: 1.1;
     cursor: pointer;
 }
-.hit-toggle[aria-pressed="true"] { border-color: var(--score-action); background: var(--score-action); color: var(--on-score-action); }
+.hit-toggle[aria-pressed="true"] { border-color: var(--leader-line); background: var(--leader-bg); color: var(--leader-ink); }
 .hit-toggle[aria-pressed="false"] { background: var(--soft); }
 .match-options { margin-top: 12px; padding: 0 10px; }
 .match-options summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 650; }

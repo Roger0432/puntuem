@@ -1,0 +1,30 @@
+.match-summary { margin: 10px 0 16px; padding: 12px; }
+.match-summary header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
+.match-summary header span { color: var(--muted); font-size: .79rem; }
+.summary-winner { margin: 10px 0 0; padding: 8px 10px; border-left: 3px solid var(--leader-line); border-radius: 6px; background: var(--leader-bg); color: var(--leader-ink); overflow-wrap: anywhere; }
+.match-chart { margin: 12px 0 0; }
+.match-chart figcaption { margin-bottom: 4px; color: var(--muted); font-size: .84rem; font-weight: 650; }
+.match-chart svg { display: block; width: min(100%, 560px); margin-inline: auto; overflow: visible; }
+.match-chart text { fill: var(--muted); font: 13px "Aptos", "Segoe UI", sans-serif; }
+.match-chart line { stroke: var(--line); stroke-width: 1; }
+.match-chart .chart-zero line { stroke: var(--control-line); }
+.chart-series polyline { fill: none; stroke: var(--series-light); stroke-linecap: round; stroke-linejoin: round; }
+.chart-series circle { fill: var(--series-light); }
+.chart-series[data-muted="true"] { opacity: .16; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+.chart-legend button {
+    display: inline-flex; min-height: 36px; align-items: center; gap: 6px; padding: 3px 8px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink);
+    font: inherit; font-size: .82rem; text-align: left; overflow-wrap: anywhere; cursor: pointer;
+}
+.chart-legend button span { flex: 0 0 9px; height: 9px; border-radius: 50%; background: var(--series-light); }
+.chart-legend button[aria-pressed="true"] { border-color: var(--control-line); background: var(--soft); font-weight: 700; }
+:root[data-theme="dark"] .chart-series polyline { stroke: var(--series-dark); }
+:root[data-theme="dark"] .chart-series circle { fill: var(--series-dark); }
+:root[data-theme="dark"] .chart-legend button span { background: var(--series-dark); }
+.summary-details { margin-top: 8px; }
+.summary-details summary { min-height: 44px; align-content: center; cursor: pointer; color: var(--green); font-weight: 650; }
+.summary-table { overflow-x: auto; }
+.summary-table table { width: 100%; border-collapse: collapse; font-size: .83rem; }
+.summary-table th, .summary-table td { min-width: 38px; padding: 7px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.summary-table th:first-child { position: sticky; left: 0; background: var(--surface); text-align: left; }
