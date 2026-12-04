@@ -8,7 +8,7 @@ export function GamesPage({ games, matches }: { games: Game[]; matches: SavedMat
         <section className="games-panel" id="jocs" aria-labelledby="games-title">
             <header className="games-intro">
                 <h1 id="games-title">Marcador de jocs</h1>
-                <p>Anota les puntuacions i consulta el rànquing de la colla.</p>
+                <p>Anota les puntuacions i consulta el rànquing.</p>
             </header>
             <div className="games-grid">
                 {games.map((game) => {
