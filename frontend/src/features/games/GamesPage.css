@@ -1,3 +1,7 @@
+.games-intro { margin: 0 0 12px; }
+.games-intro h1 { margin: 0; font: 600 clamp(1.25rem, 3vw, 1.6rem)/1.15 Georgia, serif; }
+.games-intro p { margin: 3px 0 0; color: var(--muted); font-size: .82rem; }
+
 .games-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
