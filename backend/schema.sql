@@ -1,0 +1,34 @@
+CREATE TABLE IF NOT EXISTS games (
+    id text PRIMARY KEY,
+    position integer NOT NULL,
+    details jsonb NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS players (
+    id text PRIMARY KEY,
+    name text NOT NULL,
+    avatar text NOT NULL,
+    revision integer NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS matches (
+    game_id text NOT NULL REFERENCES games(id),
+    id text NOT NULL,
+    created_at timestamptz NOT NULL,
+    player_ids text[] NOT NULL CHECK (cardinality(player_ids) >= 2),
+    rounds jsonb NOT NULL,
+    finished boolean NOT NULL,
+    winner_ids text[] NOT NULL,
+    revision integer NOT NULL DEFAULT 1,
+    PRIMARY KEY (game_id, id)
+);
+
+CREATE INDEX IF NOT EXISTS matches_created_at_idx ON matches (created_at DESC);
+
+CREATE OR REPLACE VIEW player_game_statistics AS
+SELECT m.game_id, participant.player_id,
+    count(*) FILTER (WHERE m.finished)::integer AS played,
+    count(*) FILTER (WHERE participant.player_id = ANY(m.winner_ids))::integer AS wins
+FROM matches AS m
+CROSS JOIN LATERAL unnest(m.player_ids) AS participant(player_id)
+GROUP BY m.game_id, participant.player_id;

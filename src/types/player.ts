@@ -1,5 +1,1 @@
-export type Player = {
-    id: string;
-    name: string;
-    avatar: string;
-};
+export type { Player } from "../../backend/domain/player.ts";

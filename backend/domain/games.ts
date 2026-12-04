@@ -1,0 +1,42 @@
+export const gameIds = ["skull-king", "skyjo", "toma-6"] as const;
+export type GameId = (typeof gameIds)[number];
+
+export type Game = {
+    id: GameId;
+    name: string;
+    category: string;
+    cover: string;
+    available: boolean;
+    scoreLimit: number;
+    summary: string;
+};
+
+export const games: Game[] = [
+    {
+        id: "skull-king",
+        name: "Skull King",
+        category: "Cartes · Estratègia",
+        cover: "/game-covers/skull-king.jpg",
+        available: true,
+        scoreLimit: 10,
+        summary: "La partida dura 10 rondes. Guanya qui suma més punts. Una aposta encertada suma 20 punts per presa apostada i una de fallada en resta 10. Si apostes zero, sumes o restes 10 punts per número de ronda. Els bonus s'ajusten a cada ronda.",
+    },
+    {
+        id: "skyjo",
+        name: "Skyjo",
+        category: "Cartes · Familiar",
+        cover: "/game-covers/skyjo.jpeg",
+        available: true,
+        scoreLimit: 100,
+        summary: "Intenta acabar cada ronda amb la puntuació més baixa. La partida s'acaba quan algú arriba als 100 punts. Guanya qui n'ha acumulat menys.",
+    },
+    {
+        id: "toma-6",
+        name: "Toma 6",
+        category: "Cartes · Estratègia",
+        cover: "/game-covers/toma-6.jpg",
+        available: true,
+        scoreLimit: 66,
+        summary: "Evita recollir files amb caps de bou, que sumen punts de penalització. La partida s'acaba quan algú arriba als 66 punts. Guanya qui n'ha acumulat menys.",
+    },
+];

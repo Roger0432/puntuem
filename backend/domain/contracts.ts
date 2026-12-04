@@ -1,0 +1,8 @@
+import type { Game, GameId } from "./games.ts";
+import type { Player } from "./player.ts";
+import type { ScoreGameMatch } from "./scoreGame.ts";
+
+export type SavedMatch = ScoreGameMatch & { gameId: GameId; revision: number };
+export type SavedPlayer = Player & { revision: number };
+export type PlayerStats = { gameId: GameId; playerId: string; played: number; wins: number };
+export type AppData = { games: Game[]; players: SavedPlayer[]; matches: SavedMatch[] };

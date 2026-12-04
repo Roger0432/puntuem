@@ -1,113 +1,103 @@
 import { useEffect, useState } from "react";
 import { AvatarLightbox } from "./components/AvatarLightbox";
 import { AppHeader } from "./components/AppHeader";
-import { players } from "./data/players";
+import { games as initialGames } from "./data/games";
+import { useAppData } from "./data/useAppData";
 import { GamesPage } from "./features/games/GamesPage";
 import { PlayersPage } from "./features/players/PlayersPage";
 import { RankingPage } from "./features/ranking/RankingPage";
 import { getGlobalRanking } from "./features/ranking/model";
-import { loadMatches, skyjoMatchesStorageKey } from "./features/score-game/storage";
-import { SkyjoPage } from "./features/skyjo/SkyjoPage";
-import { SkullKingPage } from "./features/skull-king/SkullKingPage";
-import { skullKingMatchesStorageKey } from "./features/skull-king/config";
-import { Toma6Page } from "./features/toma6/Toma6Page";
-import { toma6MatchesStorageKey } from "./features/toma6/config";
+import { ScoreGamePage } from "./features/score-game/ScoreGamePage";
+import { ImportMatches } from "./features/score-game/ImportMatches";
 import type { Page } from "./types/page";
 import type { Player } from "./types/player";
 
 function pageFromHash(): Page {
     if (window.location.hash === "#ranking") return "ranking";
     if (window.location.hash === "#jugadors") return "players";
-    if (window.location.hash === "#skyjo") return "skyjo";
-    if (window.location.hash === "#toma-6") return "toma-6";
-    if (window.location.hash === "#skull-king") return "skull-king";
-    return "games";
+    return initialGames.find((game) => window.location.hash === `#${game.id}`)?.id ?? "games";
+}
+
+function initialTheme() {
+    try {
+        const saved = localStorage.getItem("puntuem.theme");
+        if (saved === "dark" || saved === "light") return saved;
+    } catch {
+        // The system preference still works without browser storage.
+    }
+    return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
 function App() {
     const [page, setPage] = useState<Page>(pageFromHash);
     const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
-    const [matchesState, setMatchesState] = useState(() => ({
-        skyjo: loadMatches(skyjoMatchesStorageKey),
-        toma6: loadMatches(toma6MatchesStorageKey),
-        skullKing: loadMatches(skullKingMatchesStorageKey),
-    }));
+    const [theme, setTheme] = useState(initialTheme);
+    const store = useAppData();
+    const { data } = store;
+    const games = data?.games ?? initialGames;
+    const game = games.find((item) => item.id === page);
+    const matches = data?.matches ?? [];
+    const players = data?.players ?? [];
+    const ranking = page === "ranking" && data ? getGlobalRanking(players, games, matches) : null;
 
     useEffect(() => {
         function updatePage() {
             setPage(pageFromHash());
-            setMatchesState({
-                skyjo: loadMatches(skyjoMatchesStorageKey),
-                toma6: loadMatches(toma6MatchesStorageKey),
-                skullKing: loadMatches(skullKingMatchesStorageKey),
-            });
+            window.scrollTo({ top: 0, behavior: "instant" });
         }
-
         window.addEventListener("hashchange", updatePage);
         return () => window.removeEventListener("hashchange", updatePage);
     }, []);
 
     useEffect(() => {
-        if (!selectedPlayer) return;
+        document.documentElement.dataset.theme = theme;
+        try {
+            localStorage.setItem("puntuem.theme", theme);
+        } catch {
+            // The chosen theme remains active in this tab.
+        }
+    }, [theme]);
 
+    useEffect(() => {
+        if (!selectedPlayer) return;
         function closeOnEscape(event: KeyboardEvent) {
             if (event.key === "Escape") setSelectedPlayer(null);
         }
-
         window.addEventListener("keydown", closeOnEscape);
         return () => window.removeEventListener("keydown", closeOnEscape);
     }, [selectedPlayer]);
 
-    useEffect(() => {
-        if (page !== "ranking") return;
-
-        function refreshMatches() {
-            setMatchesState({
-                skyjo: loadMatches(skyjoMatchesStorageKey),
-                toma6: loadMatches(toma6MatchesStorageKey),
-                skullKing: loadMatches(skullKingMatchesStorageKey),
-            });
-        }
-
-        window.addEventListener("storage", refreshMatches);
-        return () => window.removeEventListener("storage", refreshMatches);
-    }, [page]);
-
-    const ranking = getGlobalRanking(
-        players,
-        matchesState.skyjo.matches,
-        matchesState.toma6.matches,
-        matchesState.skullKing.matches,
-    );
-
     return (
         <div className="app-shell">
             <AppHeader page={page} />
-
             <main className="page-content" id="inici">
-                {page === "games" && <GamesPage />}
-                {page === "skyjo" && <SkyjoPage players={players} />}
-                {page === "toma-6" && <Toma6Page players={players} />}
-                {page === "skull-king" && <SkullKingPage players={players} />}
-                {page === "players" && (
-                    <PlayersPage players={players} onViewPhoto={setSelectedPlayer} />
+                {store.loadError && (
+                    <div className="app-notice">
+                        <p role="alert">{store.loadError}</p>
+                        <button className="control secondary" disabled={store.loading} onClick={() => void store.refresh()}>Torna-ho a provar</button>
+                    </div>
                 )}
-                {page === "ranking" && (
+                {store.loading && !data && <p className="app-notice" role="status">S'estan carregant les dades…</p>}
+                {store.saveError && <p className="app-notice error-message" role="alert">{store.saveError}</p>}
+                {page === "games" && (
                     <>
-                        {[matchesState.skyjo.error, matchesState.toma6.error, matchesState.skullKing.error]
-                            .filter((error): error is string => error !== null)
-                            .map((error, index) => <p className="form-message error-message" role="alert" key={index}>{error}</p>)}
-                        <RankingPage players={ranking.rankedPlayers} wins={ranking.wins} />
+                        <GamesPage games={games} matches={matches} />
+                        {data && <ImportMatches onRefresh={store.refresh} />}
                     </>
                 )}
+                {game && <ScoreGamePage key={game.id} game={game} store={store} />}
+                {page === "players" && data && (
+                    <PlayersPage players={players} onViewPhoto={setSelectedPlayer} onSave={store.editPlayer} />
+                )}
+                {ranking && <RankingPage players={ranking.rankedPlayers} wins={ranking.wins} />}
             </main>
-
-            {selectedPlayer && (
-                <AvatarLightbox
-                    player={selectedPlayer}
-                    onClose={() => setSelectedPlayer(null)}
-                />
-            )}
+            <footer className="app-footer">
+                <button className="control secondary theme-button" type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+                    <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
+                    {theme === "dark" ? "Mode clar" : "Mode fosc"}
+                </button>
+            </footer>
+            {selectedPlayer && <AvatarLightbox player={selectedPlayer} onClose={() => setSelectedPlayer(null)} />}
         </div>
     );
 }
