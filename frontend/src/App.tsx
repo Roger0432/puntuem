@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/react";
 import { useEffect, useState } from "react";
 import { AvatarLightbox } from "./components/AvatarLightbox";
 import { AppHeader } from "./components/AppHeader";
@@ -31,6 +32,9 @@ function initialTheme() {
 
 function App() {
     const [page, setPage] = useState<Page>(pageFromHash);
+    // Hash navigation needs explicit paths for Vercel page views.
+    const analyticsPath = page === "games" ? "/" : page === "players" ? "/jugadors"
+        : page === "library" ? "/ludoteca" : `/${page}`;
     const [activeMatchId, setActiveMatchId] = useState<string | null>(null);
     const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
     const [theme, setTheme] = useState(initialTheme);
@@ -64,6 +68,7 @@ function App() {
 
     return (
         <div className="app-shell">
+            {import.meta.env.PROD && <Analytics route={analyticsPath} path={analyticsPath} />}
             {!inMatch && <AppHeader page={page} dark={theme === "dark"} onToggleTheme={() =>
                 setTheme((current) => current === "dark" ? "light" : "dark")} />}
             <main className={`page-content${inMatch ? " match-content" : ""}`} id="inici">
