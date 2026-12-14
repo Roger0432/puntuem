@@ -20,7 +20,7 @@ export function RankingPage({ players, wins, onViewPhoto }: RankingPageProps) {
             </header>
             {high === 0 && <p className="ranking-empty">Encara no s’ha acabat cap partida.</p>}
             {players.length > 0 && (
-                <ol className="ranking-table" aria-label="Classificació per victòries">
+                <ol className="divided-list" aria-label="Classificació per victòries">
                     {players.map((player) => {
                         const winsCount = wins[player.id];
                         const position = players.findIndex((entry) => wins[entry.id] === winsCount) + 1;

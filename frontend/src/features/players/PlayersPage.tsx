@@ -7,10 +7,11 @@ import { encodePhoto, photoAccept } from "./profilePhoto";
 import "./PlayersPage.css";
 
 type SavePlayer = (player: PlayerUpdate, revision?: number) => Promise<void>;
+type DeletePlayer = (id: string, revision: number) => Promise<void>;
 type EditablePlayer = Player & { revision?: number };
 
-function ProfileEditor({ player, onClose, onSave }: {
-    player: EditablePlayer; onClose: () => void; onSave: SavePlayer;
+function ProfileEditor({ player, onClose, onSave, onDelete }: {
+    player: EditablePlayer; onClose: () => void; onSave: SavePlayer; onDelete: DeletePlayer;
 }) {
     const dialog = useRef<HTMLDialogElement>(null);
     const [name, setName] = useState(player.name);
@@ -37,13 +38,12 @@ function ProfileEditor({ player, onClose, onSave }: {
         }
     }
 
-    async function submit(event: React.FormEvent) {
-        event.preventDefault();
-        if (!name.trim() || busy) return;
+    async function apply(change: () => Promise<void>) {
+        if (busy) return;
         setSaving(true);
         setError("");
         try {
-            await onSave({ id: player.id, name, photo }, player.revision);
+            await change();
             onClose();
         } catch (error) {
             setError((error as Error).message);
@@ -55,7 +55,10 @@ function ProfileEditor({ player, onClose, onSave }: {
     return (
         <dialog ref={dialog} className="profile-dialog" aria-labelledby="profile-editor-title"
             onCancel={(event) => { if (busy) event.preventDefault(); else onClose(); }}>
-            <form className="profile-form" onSubmit={(event) => void submit(event)}>
+            <form className="profile-form" onSubmit={(event) => {
+                event.preventDefault();
+                if (name.trim()) void apply(() => onSave({ id: player.id, name, photo }, player.revision));
+            }}>
                 <h2 id="profile-editor-title">{player.revision ? "Edita el perfil" : "Nou jugador"}</h2>
                 <div className="profile-photo-field">
                     <img src={preview} alt="Previsualització de la foto de perfil" />
@@ -76,6 +79,15 @@ function ProfileEditor({ player, onClose, onSave }: {
                 </label>
                 {error && <p role="alert" className="error-message">{error}</p>}
                 <div className="profile-form-actions">
+                    {player.revision && (
+                        <button className="control danger" type="button" disabled={busy} onClick={() => {
+                            const revision = player.revision;
+                            if (!revision || !window.confirm(
+                                `Vols eliminar el perfil de ${player.name}? S’eliminarà la foto i el jugador desapareixerà del rànquing i de la ludoteca. Les partides conservaran el nom i els punts.`,
+                            )) return;
+                            void apply(() => onDelete(player.id, revision));
+                        }}>Elimina el jugador</button>
+                    )}
                     <button className="control secondary" type="button" disabled={busy} onClick={onClose}>Cancel·la</button>
                     <button className="control primary" type="submit" disabled={busy || !name.trim()}>
                         {saving ? "Desant…" : "Desa el perfil"}
@@ -86,10 +98,11 @@ function ProfileEditor({ player, onClose, onSave }: {
     );
 }
 
-export function PlayersPage({ players, onViewPhoto, onSave }: {
+export function PlayersPage({ players, onViewPhoto, onSave, onDelete }: {
     players: SavedPlayer[];
     onViewPhoto: (player: Player) => void;
     onSave: SavePlayer;
+    onDelete: DeletePlayer;
 }) {
     const [editing, setEditing] = useState<EditablePlayer | null>(null);
     const [search, setSearch] = useState("");
@@ -111,9 +124,9 @@ export function PlayersPage({ players, onViewPhoto, onSave }: {
                 <input type="search" value={search} placeholder="Cerca per nom"
                     onChange={(event) => setSearch(event.target.value)} />
             </label>
-            <ul className="profiles-grid">
+            <ul className="divided-list">
                 {visiblePlayers.map((player) => (
-                    <li className="profile-card" key={player.id}>
+                    <li className="profile-row" key={player.id}>
                         <button className="profile-portrait" type="button" onClick={() => onViewPhoto(player)}
                             aria-label={`Amplia la foto de ${player.name}`}>
                             <img src={player.avatar} alt="" loading="lazy" />
@@ -124,8 +137,11 @@ export function PlayersPage({ players, onViewPhoto, onSave }: {
                     </li>
                 ))}
             </ul>
-            {query && visiblePlayers.length === 0 && <p className="players-no-results" role="status">No s’ha trobat cap jugador.</p>}
-            {editing && <ProfileEditor key={editing.id} player={editing} onSave={onSave} onClose={() => setEditing(null)} />}
+            {visiblePlayers.length === 0 && <p className="players-no-results" role="status">
+                {query ? "No s’ha trobat cap jugador." : "Encara no hi ha jugadors."}
+            </p>}
+            {editing && <ProfileEditor key={editing.id} player={editing} onSave={onSave} onDelete={onDelete}
+                onClose={() => setEditing(null)} />}
         </section>
     );
 }

@@ -1,0 +1,29 @@
+.new-match-page { max-width: 640px; margin-inline: auto; }
+.new-match-page .game-topline { justify-content: flex-start; margin-block: 4px 10px; }
+.new-match-page .game-topline span, .setup-actions small { color: var(--muted); font-size: .86rem; }
+.new-match-page h1 { margin: 3px 0 0; font: 600 var(--section-title-size)/1.1 Georgia, serif; letter-spacing: -.035em; }
+.player-filter { position: relative; display: flex; align-items: center; padding-block: 6px; }
+.new-match-page .player-filter { position: sticky; top: 0; background: var(--page); z-index: 1; }
+.player-filter svg { position: absolute; width: 20px; left: 13px; color: var(--muted); pointer-events: none; }
+.player-filter input {
+    width: 100%; min-height: 46px; padding: 8px 12px 8px 42px; border: 1px solid var(--control-line);
+    border-radius: 11px; background: var(--field); color: var(--ink); font: inherit;
+}
+.player-filter input::placeholder, .player-picker p { color: var(--muted); }
+.player-pick { display: flex; min-height: 60px; align-items: center; gap: 12px; padding: 8px 6px; cursor: pointer; }
+.player-pick img { width: 38px; height: 38px; flex: none; object-fit: cover; border-radius: 50%; background: var(--soft); }
+.player-pick span { overflow-wrap: anywhere; font-weight: 600; }
+.player-pick input { flex: none; width: 22px; height: 22px; margin: 0 2px 0 auto; accent-color: var(--button); cursor: inherit; }
+.player-pick:has(:checked) { color: var(--green); }
+.player-pick:has(:disabled) { opacity: .55; cursor: default; }
+.player-pick:has(:focus-visible), .player-pick:has(:enabled):hover { background: var(--soft); }
+.setup-actions {
+    position: sticky; bottom: 0; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center; gap: 8px; padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+    margin-top: 6px; border-top: 1px solid var(--frame-line); background: var(--page);
+}
+.setup-actions p { grid-column: 1 / -1; margin: 0; }
+.setup-actions small { display: block; margin-top: 2px; }
+@media (max-width: 380px) {
+    .setup-actions .control { font-size: .9rem; padding-inline: 8px; }
+}

@@ -64,9 +64,12 @@ app.get("/api/data", async (_request, response) => {
         SELECT
             (SELECT coalesce(jsonb_agg(details ORDER BY position), '[]') FROM games) AS games,
             (SELECT coalesce(jsonb_agg(p ORDER BY name), '[]')
-             FROM (SELECT ${playerColumns} FROM players) AS p) AS players,
+             FROM (SELECT ${playerColumns} FROM players WHERE deleted_at IS NULL) AS p) AS players,
+            (SELECT coalesce(jsonb_agg(p), '[]')
+             FROM (SELECT id, name, avatar FROM players WHERE deleted_at IS NOT NULL
+                   AND EXISTS (SELECT 1 FROM matches WHERE players.id = ANY(player_ids))) AS p) AS "formerPlayers",
             (SELECT coalesce(jsonb_agg(m ORDER BY m."createdAt" DESC), '[]')
-             FROM (SELECT ${matchColumns} FROM matches) AS m) AS matches
+             FROM (SELECT ${matchColumns} FROM matches WHERE deleted_at IS NULL) AS m) AS matches
     `);
     response.json({ ...data, matches: data.matches.map(serializeMatch) });
 });
@@ -86,7 +89,7 @@ app.get("/api/players/:id/avatar", async (request, response) => {
     }
     const { rows: [photo] } = await database().query<{ image: Uint8Array }>(
         `SELECT image FROM player_photos JOIN players ON id = player_id
-         WHERE player_id = $1 AND avatar LIKE '/api/players/%'`, [request.params.id],
+         WHERE player_id = $1 AND deleted_at IS NULL AND avatar LIKE '/api/players/%'`, [request.params.id],
     );
     if (!photo) {
         response.sendStatus(404);
@@ -121,18 +124,45 @@ app.put("/api/players/:id", async (request, response) => {
     }
     const { rows: [player] } = await database().query(
         savePhotoFrom(`UPDATE players SET name = $1, avatar = COALESCE($2::text, avatar), revision = revision + 1
-            WHERE id = $4 AND revision = $5 RETURNING ${playerColumns}`, "$3"),
+            WHERE id = $4 AND revision = $5 AND deleted_at IS NULL RETURNING ${playerColumns}`, "$3"),
         [profile.name, profile.photo ? avatarPath(request.params.id, revision + 1) : profile.avatar,
             profile.photo, request.params.id, revision],
     );
     response.status(player ? 200 : 409).json(player ?? { error: "Algú ha canviat aquest perfil. Torna'l a obrir per editar-lo." });
 });
 
+app.delete("/api/players/:id", async (request, response) => {
+    const revision = getRevision(request.get("If-Match"));
+    if (!revision || !isId(request.params.id)) {
+        response.status(400).json({ error: "El jugador no és vàlid." });
+        return;
+    }
+    const { rows: [removed] } = await database().query(`
+        WITH removed AS (
+            UPDATE players SET deleted_at = now(), avatar = '/profile-photos/default.svg', revision = revision + 1
+            WHERE id = $1 AND revision = $2 AND deleted_at IS NULL RETURNING id, name, avatar
+        ), photos AS (
+            DELETE FROM player_photos USING removed WHERE player_id = removed.id
+        ), ownership AS (
+            DELETE FROM library_owners USING removed WHERE player_id = removed.id RETURNING game_id
+        ), updated_games AS (
+            UPDATE library_games SET revision = revision + 1 WHERE id IN (SELECT game_id FROM ownership)
+        )
+        SELECT * FROM removed
+    `, [request.params.id, revision]);
+    if (!removed) {
+        response.status(409).json({ error: "El perfil ha canviat o ja s'ha eliminat. Actualitza la llista." });
+        return;
+    }
+    response.json(removed);
+});
+
 function isGameId(value: string): value is GameId {
     return gameIds.some((id) => id === value);
 }
 
-app.put("/api/games/:gameId/matches/:id", async (request, response) => {
+const matchPath = "/api/games/:gameId/matches/:id";
+app.put(matchPath, async (request, response) => {
     const { gameId, id } = request.params;
     const revision = getRevision(request.get("If-Match"));
     const creating = request.get("If-None-Match") === "*";
@@ -144,7 +174,10 @@ app.put("/api/games/:gameId/matches/:id", async (request, response) => {
 
     const db = database();
     const [players, games] = await Promise.all([
-        db.query<Player>("SELECT id, name, avatar FROM players WHERE id = ANY($1)", [match.playerIds]),
+        db.query<Player>(`SELECT id, name, avatar FROM players WHERE id = ANY($1) AND
+            (deleted_at IS NULL OR EXISTS (
+                SELECT 1 FROM matches WHERE game_id = $2 AND id = $3 AND players.id = ANY(player_ids)
+            ))`, [match.playerIds, gameId, id]),
         db.query("SELECT (details->>'scoreLimit')::integer AS score_limit FROM games WHERE id = $1", [gameId]),
     ]);
     if (players.rows.length !== match.playerIds.length || !games.rows.length) {
@@ -162,7 +195,8 @@ app.put("/api/games/:gameId/matches/:id", async (request, response) => {
            ON CONFLICT (game_id, id) DO NOTHING RETURNING ${matchColumns}`
         : `UPDATE matches SET player_ids = $4, rounds = $5, finished = $6, winner_ids = $7,
                 revision = revision + 1
-           WHERE game_id = $1 AND id = $2 AND created_at = $3 AND revision = $8 RETURNING ${matchColumns}`;
+           WHERE game_id = $1 AND id = $2 AND created_at = $3 AND revision = $8
+             AND deleted_at IS NULL RETURNING ${matchColumns}`;
     const { rows: [saved] } = await db.query<{ gameMode: string | null }>(query, creating ? values : [...values, revision]);
 
     if (creating && !saved) {
@@ -176,14 +210,24 @@ app.put("/api/games/:gameId/matches/:id", async (request, response) => {
     response.status(creating ? 201 : 200).json(serializeMatch(saved));
 });
 
-app.delete("/api/games/:gameId/matches/:id", async (request, response) => {
+app.get("/api/trash", async (_request, response) => {
+    const { rows } = await database().query(`
+        SELECT id, game_id AS "gameId", created_at AS "createdAt", player_ids AS "playerIds",
+            revision, deleted_at AS "deletedAt"
+        FROM matches WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC
+    `);
+    response.json(rows);
+});
+
+app.delete(matchPath, async (request, response) => {
     const revision = getRevision(request.get("If-Match"));
     if (!revision || !isGameId(request.params.gameId) || !isId(request.params.id)) {
         response.status(400).json({ error: "La partida no és vàlida." });
         return;
     }
     const { rowCount } = await database().query(
-        "DELETE FROM matches WHERE game_id = $1 AND id = $2 AND revision = $3",
+        `UPDATE matches SET deleted_at = now(), revision = revision + 1
+         WHERE game_id = $1 AND id = $2 AND revision = $3 AND deleted_at IS NULL`,
         [request.params.gameId, request.params.id, revision],
     );
     if (!rowCount) {
@@ -191,6 +235,24 @@ app.delete("/api/games/:gameId/matches/:id", async (request, response) => {
         return;
     }
     response.sendStatus(204);
+});
+
+app.post(`${matchPath}/restore`, async (request, response) => {
+    const revision = getRevision(request.get("If-Match"));
+    if (!revision || !isGameId(request.params.gameId) || !isId(request.params.id)) {
+        response.status(400).json({ error: "La partida no és vàlida." });
+        return;
+    }
+    const { rows: [restored] } = await database().query<{ gameMode: string | null }>(
+        `UPDATE matches SET deleted_at = NULL, revision = revision + 1
+         WHERE game_id = $1 AND id = $2 AND revision = $3 AND deleted_at IS NOT NULL RETURNING ${matchColumns}`,
+        [request.params.gameId, request.params.id, revision],
+    );
+    if (!restored) {
+        response.status(409).json({ error: "La partida ha canviat o ja s'ha recuperat. Actualitza la paperera." });
+        return;
+    }
+    response.json(serializeMatch(restored));
 });
 
 app.use((_request, response) => {

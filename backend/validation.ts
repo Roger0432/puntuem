@@ -35,6 +35,8 @@ function isScoreRound(value: unknown, playerIds: string[]): value is ScoreRound 
     const wholeNumber = (item: unknown) => item === null || Number.isSafeInteger(item);
 
     return validMap(value.scores, wholeNumber) &&
+        (value.skullKingPhase === undefined || value.skullKingPhase === "bids" ||
+            value.skullKingPhase === "scores" || value.skullKingPhase === "complete") &&
         ["bids", "bonuses", "tricks", "capturedPirates"].every((key) =>
             value[key] === undefined || validMap(value[key], wholeNumber),
         ) &&
@@ -53,6 +55,7 @@ export function parseMatch(value: unknown, gameId: GameId): ScoreGameMatch | nul
     const { id, createdAt, playerIds, rounds } = value;
     if (!rounds.every((round) => isScoreRound(round, playerIds)) ||
         new Set(rounds.map((round) => round.id)).size !== rounds.length ||
+        (gameId !== "skull-king" && rounds.some((round) => round.skullKingPhase !== undefined)) ||
         (gameId === "skull-king" && rounds.length > 10) ||
         ((gameId === "7-wonders" || gameId === "bang") && rounds.length !== 1)) return null;
 

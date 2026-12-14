@@ -54,7 +54,7 @@ function LibraryEditor({ game, players, onSaved, onRemoved, onConflict, onClose 
                 </label>
                 <fieldset className="library-people" disabled={busy}>
                     <legend>Qui el té?</legend>
-                    <div className="library-people-grid">
+                    <div className="library-people-list divided-list">
                         {players.map((player) => (
                             <label key={player.id}>
                                 <input type="checkbox" checked={ownerIds.includes(player.id)}

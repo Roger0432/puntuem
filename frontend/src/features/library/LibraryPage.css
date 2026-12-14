@@ -21,9 +21,9 @@
 .library-name-field input { width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid var(--control-line); border-radius: 9px; background: var(--field); color: var(--ink); font: inherit; }
 .library-people { min-width: 0; padding: 0; margin: 0; border: 0; }
 .library-people legend { margin-bottom: 5px; padding: 0; font-weight: 650; }
-.library-people-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
-.library-people label { display: flex; min-height: 44px; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; cursor: pointer; }
-.library-people label:has(input:checked) { border-color: var(--control-line); background: var(--soft); }
+.library-people-list { max-height: 40dvh; overflow-y: auto; }
+.library-people label { display: flex; min-height: 44px; align-items: center; gap: 8px; padding: 4px 6px; overflow-wrap: anywhere; cursor: pointer; }
+.library-people label:has(input:checked) { color: var(--green); font-weight: 650; }
 .library-people input { flex: 0 0 auto; margin: 1px; width: 16px; height: 16px; }
 .library-editor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .library-editor-actions .danger { margin-right: auto; }

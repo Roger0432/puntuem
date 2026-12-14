@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS players (
     revision integer NOT NULL DEFAULT 1
 );
 
+ALTER TABLE players ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+
 CREATE TABLE IF NOT EXISTS player_photos (
     player_id text PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
     image bytea NOT NULL CHECK (octet_length(image) BETWEEN 5 AND 358400)
@@ -42,6 +44,8 @@ CREATE TABLE IF NOT EXISTS matches (
     PRIMARY KEY (game_id, id)
 );
 
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+
 CREATE INDEX IF NOT EXISTS matches_created_at_idx ON matches (created_at DESC);
 
 CREATE OR REPLACE VIEW player_game_statistics AS
@@ -50,4 +54,6 @@ SELECT m.game_id, participant.player_id,
     count(*) FILTER (WHERE participant.player_id = ANY(m.winner_ids))::integer AS wins
 FROM matches AS m
 CROSS JOIN LATERAL unnest(m.player_ids) AS participant(player_id)
+JOIN players AS p ON p.id = participant.player_id
+WHERE m.deleted_at IS NULL AND p.deleted_at IS NULL
 GROUP BY m.game_id, participant.player_id;

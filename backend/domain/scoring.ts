@@ -59,6 +59,7 @@ export function isMatchFinished(match: ScoreGameMatch, scoreLimit = 100): boolea
 
     if (match.gameMode === "skull-king") {
         return match.rounds.length === 10 && match.rounds.every((round) =>
+            (round.skullKingPhase === undefined || round.skullKingPhase === "complete") &&
             match.playerIds.every((playerId) =>
                 Number.isInteger(round.bids?.[playerId]) &&
                 (typeof round.bidHits?.[playerId] === "boolean" ||

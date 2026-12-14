@@ -19,12 +19,10 @@
 }
 
 html {
-    min-width: 320px;
     scroll-behavior: smooth;
 }
 
 body {
-    min-width: 320px;
     margin: 0;
 }
 
@@ -202,6 +200,8 @@ input:focus-visible {
 .profile-name-field input { width: 100%; }
 .score-game-page select { display: block; }
 .surface { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.divided-list { margin: 0; padding: 0; list-style: none; }
+.divided-list > * + * { border-top: 1px solid color-mix(in srgb, var(--frame-line) 45%, var(--page)); }
 .app-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
 .app-notice p { margin: 0; }
 select:focus-visible, summary:focus-visible { outline: 3px solid #e98b5b; outline-offset: 3px; }

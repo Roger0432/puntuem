@@ -1,6 +1,7 @@
 export type ScoreRound = {
     id: string;
     scores: Record<string, number | null>;
+    skullKingPhase?: "bids" | "scores" | "complete";
     bids?: Record<string, number | null>;
     bidHits?: Record<string, boolean>;
     bonuses?: Record<string, number | null>;

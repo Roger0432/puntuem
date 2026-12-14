@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import type { AppData, SavedMatch } from "../../../backend/domain/contracts.ts";
+import type { AppData, SavedMatch, TrashedMatch } from "../../../backend/domain/contracts.ts";
 import type { GameId } from "./games";
 import type { ScoreGameMatch } from "../types/scoreGame";
-import { ApiError, getData, removeMatch, saveMatch, savePlayer } from "./api";
+import { ApiError, getData, removeMatch, removePlayer, restoreMatch, saveMatch, savePlayer } from "./api";
 import type { PlayerUpdate } from "../../../backend/domain/player.ts";
 
 type SaveQueue = {
@@ -124,23 +124,46 @@ export function useAppData() {
         }
     }
 
-    async function editPlayer(player: PlayerUpdate, revision?: number) {
+    async function recoverMatch(match: TrashedMatch) {
         mutations.current++;
         try {
+            const saved = await restoreMatch(match);
+            replaceMatch(saved.gameId, saved.id, saved);
+        } finally {
+            mutations.current--;
+        }
+    }
+
+    function deletePlayer(id: string, revision: number) {
+        return changePlayer(async () => {
+            const removed = await removePlayer(id, revision);
+            setData((current) => current && {
+                ...current,
+                players: current.players.filter((player) => player.id !== id),
+                formerPlayers: [...current.formerPlayers, removed],
+            });
+        });
+    }
+
+    function editPlayer(player: PlayerUpdate, revision?: number) {
+        return changePlayer(async () => {
             const saved = await savePlayer(player, revision);
             setData((current) => current && {
                 ...current,
                 players: [...current.players.filter((item) => item.id !== saved.id), saved],
             });
+        });
+    }
+
+    async function changePlayer(change: () => Promise<void>) {
+        mutations.current++;
+        try {
+            await change();
         } catch (error) {
             if (error instanceof ApiError && error.status === 409) {
                 try {
-                    const { players } = await getData();
-                    const latest = players.find((item) => item.id === player.id);
-                    if (latest) setData((current) => current && {
-                        ...current,
-                        players: [...current.players.filter((item) => item.id !== player.id), latest],
-                    });
+                    const { players, formerPlayers } = await getData();
+                    setData((current) => current && { ...current, players, formerPlayers });
                 } catch {
                     // Show the original conflict to the user.
                 }
@@ -151,7 +174,10 @@ export function useAppData() {
         }
     }
 
-    return { data, loading, loadError, saveError, pendingMatches, refresh, updateMatch, createMatch, deleteMatch, editPlayer };
+    return {
+        data, loading, loadError, saveError, pendingMatches, refresh, updateMatch,
+        createMatch, deleteMatch, recoverMatch, editPlayer, deletePlayer,
+    };
 }
 
 export type AppStore = ReturnType<typeof useAppData>;

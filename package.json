@@ -4,6 +4,7 @@
   "scripts": {
     "setup": "npm --prefix frontend ci && npm --prefix backend ci",
     "dev": "node dev.mjs",
+    "test": "node --test backend/tests/*.test.ts frontend/tests/*.test.ts",
     "build": "npm --prefix frontend run build",
     "lint": "npm --prefix frontend run lint && npm --prefix backend run check"
   }

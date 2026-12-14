@@ -1,0 +1,12 @@
+.trash-page { max-width: 800px; margin-inline: auto; }
+.trash-page h1 { margin: 0 0 16px; font: 600 var(--section-title-size)/1.1 Georgia, serif; letter-spacing: -.035em; }
+.trash-page li { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 0; }
+.trash-page img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.trash-page li p { margin: 3px 0; overflow-wrap: anywhere; }
+.trash-page small { color: var(--muted); }
+.trash-success { color: var(--green); }
+.trash-success a { font-weight: 650; text-decoration: underline; }
+@media (max-width: 520px) {
+    .trash-page li { grid-template-columns: minmax(0, 1fr) auto; font-size: .92rem; }
+    .trash-page img { display: none; }
+}

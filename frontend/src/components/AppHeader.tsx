@@ -13,6 +13,7 @@ const sections = [
     { page: "ranking", href: "#ranking", label: "Rànquing" },
     { page: "players", href: "#jugadors", label: "Jugadors" },
     { page: "library", href: "#ludoteca", label: "Ludoteca" },
+    { page: "paperera", href: "#paperera", label: "Paperera de partides" },
 ] as const;
 
 export function AppHeader({ page, dark, onToggleTheme }: AppHeaderProps) {

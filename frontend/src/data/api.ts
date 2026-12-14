@@ -1,7 +1,7 @@
-import type { AppData, LibraryGame, LibraryGameInput, SavedMatch, SavedPlayer } from "../../../backend/domain/contracts.ts";
+import type { AppData, LibraryGame, LibraryGameInput, SavedMatch, SavedPlayer, TrashedMatch } from "../../../backend/domain/contracts.ts";
 import type { GameId } from "./games";
 import type { ScoreGameMatch } from "../types/scoreGame";
-import type { PlayerUpdate } from "../../../backend/domain/player.ts";
+import type { Player, PlayerUpdate } from "../../../backend/domain/player.ts";
 
 const baseUrl = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
 
@@ -43,7 +43,7 @@ function withAvatarOrigin(player: SavedPlayer) {
 
 export async function getData(signal?: AbortSignal) {
     const data = await request<AppData>("/data", { signal });
-    return { ...data, players: data.players.map(withAvatarOrigin) };
+    return { ...data, players: data.players.map(withAvatarOrigin), formerPlayers: data.formerPlayers ?? [] };
 }
 
 export function saveMatch(gameId: GameId, match: ScoreGameMatch, revision?: number) {
@@ -59,6 +59,21 @@ export function removeMatch(match: SavedMatch) {
         method: "DELETE",
         headers: { "If-Match": `"${match.revision}"` },
     });
+}
+
+export function getTrash(signal: AbortSignal) {
+    return request<TrashedMatch[]>("/trash", { signal });
+}
+
+export function restoreMatch(match: TrashedMatch) {
+    return request<SavedMatch>(`/games/${match.gameId}/matches/${match.id}/restore`, {
+        method: "POST",
+        headers: { "If-Match": `"${match.revision}"` },
+    });
+}
+
+export function removePlayer(id: string, revision: number) {
+    return request<Player>(`/players/${id}`, { method: "DELETE", headers: { "If-Match": `"${revision}"` } });
 }
 
 export async function savePlayer(profile: PlayerUpdate, revision?: number) {

@@ -1,5 +1,5 @@
 import type { ScoreGameMatch, ScoreRound } from "../../types/scoreGame";
-import { getAwardedRoundWinner, getLegacySkullKingRoundScore, getSkullKingRoundScore } from "./model";
+import { getAwardedRoundWinner, getLegacySkullKingRoundScore, getSkullKingRoundScore } from "./model.ts";
 
 export function awardedScores(playerIds: string[], winner?: string, points: 1 | 2 = 1) {
     return Object.fromEntries(playerIds.map((id) => [id, winner ? (id === winner ? points : 0) : null]));
@@ -11,8 +11,9 @@ export function blankRound(playerIds: string[], skullKing: boolean): ScoreRound 
         id: crypto.randomUUID(),
         scores: empty,
         ...(skullKing ? {
+            skullKingPhase: "bids" as const,
             bids: Object.fromEntries(playerIds.map((id) => [id, 0])),
-            bidHits: {},
+            bidHits: Object.fromEntries(playerIds.map((id) => [id, true])),
             bonuses: Object.fromEntries(playerIds.map((id) => [id, 0])),
         } : {}),
     };
@@ -20,9 +21,16 @@ export function blankRound(playerIds: string[], skullKing: boolean): ScoreRound 
 
 export function shownBidHit(round: ScoreRound, id: string) {
     const bid = round.bids?.[id];
-    if (typeof bid !== "number") return undefined;
     const tricks = round.tricks?.[id];
-    return round.bidHits?.[id] ?? (typeof tricks === "number" ? bid === tricks : undefined);
+    return round.bidHits?.[id] ?? (typeof tricks === "number" ? bid === tricks : true);
+}
+
+export function skullKingPhase(round: ScoreRound) {
+    if (round.skullKingPhase) return round.skullKingPhase;
+    // Older games stored scores only once a player had been marked.
+    const scores = Object.values(round.scores);
+    if (!scores.some(Number.isInteger)) return "bids";
+    return scores.every(Number.isInteger) ? "complete" : "scores";
 }
 
 export function shownBonus(round: ScoreRound, id: string) {
@@ -31,40 +39,34 @@ export function shownBonus(round: ScoreRound, id: string) {
 }
 
 export function recalculateRound(round: ScoreRound, roundNumber: number, playerIds: string[]): ScoreRound {
+    const phase = skullKingPhase(round);
+    const bids = { ...round.bids };
+    const bidHits = { ...round.bidHits };
     const scores = Object.fromEntries(playerIds.map((id) => {
-        const bid = round.bids?.[id];
+        const bid = bids[id] ?? 0;
+        bids[id] = bid;
         const tricks = round.tricks?.[id];
-        if (typeof bid !== "number") return [id, null];
+        if (phase === "bids") return [id, null];
         if (round.bidHits?.[id] === undefined && round.bonuses?.[id] == null && typeof tricks === "number") {
             return [id, getLegacySkullKingRoundScore(roundNumber, bid, tricks,
                 round.capturedPirates?.[id] ?? 0, round.mermaidCapturedSkullKing?.[id] ?? false)];
         }
-        const hit = shownBidHit(round, id);
-        return [id, hit === undefined ? null : getSkullKingRoundScore(roundNumber, bid, hit, shownBonus(round, id))];
+        bidHits[id] = shownBidHit(round, id);
+        return [id, getSkullKingRoundScore(roundNumber, bid, bidHits[id], shownBonus(round, id))];
     }));
-    return { ...round, scores };
+    return { ...round, skullKingPhase: phase, bids, bidHits, scores };
 }
 
-export function applySkullKingDefaults(match: ScoreGameMatch): ScoreGameMatch {
-    const rounds = match.rounds.map((round, index) => {
-        const pending = match.playerIds.filter((id) => !Number.isInteger(round.scores[id]));
-        if (!pending.length) return round;
-
-        const bids = { ...round.bids };
-        const bidHits = { ...round.bidHits };
-        const scores = { ...round.scores };
-        for (const id of pending) {
-            bids[id] ??= 0;
-            bidHits[id] = shownBidHit(round, id) ?? false;
-            scores[id] = getSkullKingRoundScore(index + 1, bids[id], bidHits[id], shownBonus(round, id));
-        }
-        return { ...round, bids, bidHits, scores };
-    });
+export function completeSkullKingRounds(match: ScoreGameMatch): ScoreGameMatch {
+    const rounds = match.rounds.map((round, index) =>
+        skullKingPhase(round) === "complete" && match.playerIds.every((id) => Number.isInteger(round.scores[id]))
+            ? round : recalculateRound({ ...round, skullKingPhase: "complete" }, index + 1, match.playerIds),
+    );
     return { ...match, rounds };
 }
 
 export function withPlayers(match: ScoreGameMatch, playerIds: string[]): ScoreGameMatch {
-    const rounds = match.rounds.map((round) => {
+    const rounds = match.rounds.map((round, index) => {
         if (match.gameMode === "love-letter" || match.gameMode === "bang") {
             const winner = getAwardedRoundWinner(round, match.playerIds, match.gameMode === "love-letter");
             const keptWinner = winner && playerIds.includes(winner) ? winner : undefined;
@@ -86,10 +88,10 @@ export function withPlayers(match: ScoreGameMatch, playerIds: string[]): ScoreGa
             ));
         }
         if (match.gameMode === "skull-king") {
-            resized.bids ??= {};
-            for (const id of playerIds) {
-                if (!match.playerIds.includes(id)) resized.bids[id] = 0;
-            }
+            resized.skullKingPhase = skullKingPhase(round);
+            resized.bidHits ??= {};
+            for (const id of playerIds) if (!match.playerIds.includes(id)) resized.bidHits[id] = true;
+            return recalculateRound(resized, index + 1, playerIds);
         }
         return resized;
     });

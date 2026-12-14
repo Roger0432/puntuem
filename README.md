@@ -10,7 +10,15 @@ Amb Node.js 24, executa `npm run setup` a l'arrel per instal·lar les dependènc
 
 Per defecte, l'API crea i inicialitza una base PostgreSQL local amb PGlite a `backend/.data/`. Les dades de prova es mantenen entre reinicis. Per fer servir un PostgreSQL propi, configura `DATABASE_URL` a `backend/.env.local` i executa `npm --prefix backend run db:setup`.
 
-Per comprovar el projecte, executa `npm run build` i `npm run lint` a l'arrel.
+Per comprovar el projecte, executa `npm run build`, `npm run lint` i `npm test` a l'arrel. Les proves de l'API utilitzen una base de dades temporal en memòria.
+
+## Jugadors i partides
+
+Per començar una partida, tria un joc i prem **Nova partida**. Pots cercar jugadors sense perdre els que ja has marcat. A Skull King, cada ronda comença amb les apostes. Prem **Passa a puntuacions** per ajustar els encerts i els bonus. Els encerts comencen a **Sí**.
+
+Des de les opcions de la partida o el resultat final, **Mou a la paperera** retira la partida del marcador i del rànquing. La **Paperera de partides** del menú permet recuperar-la amb totes les rondes. Les partides es conserven fins que es recuperen.
+
+L'opció **Elimina el jugador** de l'edició del perfil retira el jugador de les noves partides, del rànquing i de la ludoteca. S'elimina la foto pujada. Les partides existents conserven el nom i les puntuacions. La paperera només permet recuperar partides.
 
 ## Desplegament
 
