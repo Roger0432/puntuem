@@ -20,6 +20,37 @@ libraryRouter.get("/", async (_request, response) => {
     response.json(rows);
 });
 
+libraryRouter.get("/:id/cover", async (request, response) => {
+    if (!isId(request.params.id)) return response.sendStatus(400);
+    const { rows: [game] } = await database().query<{ name: string }>(
+        "SELECT name FROM library_games WHERE id = $1", [request.params.id],
+    );
+    if (!game) return response.sendStatus(404);
+
+    const slug = game.name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    if (!slug) return response.sendStatus(404);
+    const origin = "https://juegosdelamesaredonda.com";
+    const url = new URL("/buscar", origin);
+    url.searchParams.set("controller", "search");
+    url.searchParams.set("s", game.name);
+    url.searchParams.set("resultsPerPage", "100");
+    try {
+        const result = await fetch(url, { signal: AbortSignal.timeout(6500) });
+        if (!result.ok) return response.sendStatus(502);
+        const html = await result.text();
+        // Only accept the base title or an edition of it, never a partial expansion match.
+        const title = slug === "catan" ? "(?:los-colonos-de-)?catan" : slug;
+        const image = html.match(new RegExp(
+            `/(\\d+-home_default/${title}(?:-edicion-[0-9]{4}|-castellano|-edicion-en-castellano|-nueva-edicion|-segunda-edicion)?\\.jpg)"`,
+        ));
+        if (!image) return response.sendStatus(404);
+        response.set("Cache-Control", "public, max-age=86400").redirect(`${origin}/${image[1]}`);
+    } catch {
+        response.sendStatus(502);
+    }
+});
+
 libraryRouter.post("/", async (request, response) => {
     const game = parseLibraryGame(request.body);
     if (!game) {

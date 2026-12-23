@@ -3,8 +3,23 @@ import type { LibraryGame, LibraryGameInput } from "../../../../backend/domain/c
 import type { Player } from "../../types/player";
 import { EditIcon } from "../../components/EditIcon";
 import { searchableName } from "../../data/searchableName";
-import { ApiError, getLibrary, removeLibraryGame, saveLibraryGame } from "../../data/api";
+import { ApiError, getLibrary, libraryCoverUrl, removeLibraryGame, saveLibraryGame } from "../../data/api";
+import { knownCover } from "./covers";
 import "./LibraryPage.css";
+
+function matchingPlayers(players: Player[], search: string) {
+    const query = searchableName(search);
+    return players.filter((player) => searchableName(player.name).includes(query));
+}
+
+function LibraryCover({ game }: { game: LibraryGame }) {
+    const [failed, setFailed] = useState(false);
+    if (failed) return <span className="library-cover" aria-hidden="true">
+        {game.name.slice(0, 2).toLocaleUpperCase("ca")}
+    </span>;
+    return <img className="library-cover" src={knownCover(game.name) ?? libraryCoverUrl(game)}
+        alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
+}
 
 type Draft = LibraryGameInput & { revision?: number };
 
@@ -19,6 +34,8 @@ function LibraryEditor({ game, players, onSaved, onRemoved, onConflict, onClose 
     const dialog = useRef<HTMLDialogElement>(null);
     const [name, setName] = useState(game.name);
     const [ownerIds, setOwnerIds] = useState(game.ownerIds);
+    const [playerSearch, setPlayerSearch] = useState("");
+    const candidates = matchingPlayers(players, playerSearch);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
@@ -53,9 +70,22 @@ function LibraryEditor({ game, players, onSaved, onRemoved, onConflict, onClose 
                     <input required maxLength={80} value={name} disabled={busy} onChange={(event) => setName(event.target.value)} />
                 </label>
                 <fieldset className="library-people" disabled={busy}>
-                    <legend>Qui el té?</legend>
+                    <legend>Qui el té? ({ownerIds.length})</legend>
+                    <div className="library-search">
+                        <input type="search" aria-label="Cerca propietaris" placeholder="Cerca un jugador"
+                            value={playerSearch} onChange={(event) => setPlayerSearch(event.target.value)}
+                            onKeyDown={(event) => {
+                                if (event.key !== "Enter") return;
+                                event.preventDefault();
+                                if (candidates.length === 1 && !ownerIds.includes(candidates[0].id)) {
+                                    setOwnerIds([...ownerIds, candidates[0].id]);
+                                    setPlayerSearch("");
+                                }
+                            }} />
+                    </div>
+                    {candidates.length === 0 && <p role="status">No s’ha trobat cap jugador.</p>}
                     <div className="library-people-list divided-list">
-                        {players.map((player) => (
+                        {candidates.map((player) => (
                             <label key={player.id}>
                                 <input type="checkbox" checked={ownerIds.includes(player.id)}
                                     onChange={(event) => {
@@ -94,15 +124,26 @@ export function LibraryPage({ players }: { players: Player[] }) {
     const [editing, setEditing] = useState<Draft | null>(null);
     const [error, setError] = useState("");
     const [reload, setReload] = useState(0);
+    const [showPlayers, setShowPlayers] = useState(false);
+    const [ownerSearch, setOwnerSearch] = useState("");
     const [ownerId, setOwnerId] = useState("");
     const [search, setSearch] = useState("");
     const sortedPlayers = players.toSorted((a, b) => a.name.localeCompare(b.name, "ca"));
     const owner = players.find((player) => player.id === ownerId);
+    const suggestions = matchingPlayers(sortedPlayers, ownerSearch);
+    const filtering = !!searchableName(ownerSearch);
     const query = searchableName(search);
+    const filterIds = owner ? new Set([owner.id]) : filtering ? new Set(suggestions.map((player) => player.id)) : null;
     const visibleGames = games?.filter((game) =>
-        (!owner || game.ownerIds.includes(owner.id)) && searchableName(game.name).includes(query))
+        (!filterIds || game.ownerIds.some((id) => filterIds.has(id))) && searchableName(game.name).includes(query))
         .sort((a, b) => Number(a.ownerIds.length === 0) - Number(b.ownerIds.length === 0) ||
             a.name.localeCompare(b.name, "ca")) ?? [];
+
+    function selectOwner(id: string) {
+        setOwnerId(id);
+        setOwnerSearch("");
+        setShowPlayers(false);
+    }
 
     useEffect(() => {
         const controller = new AbortController();
@@ -131,13 +172,31 @@ export function LibraryPage({ players }: { players: Player[] }) {
                 <input type="search" value={search} placeholder="Cerca pel nom del joc"
                     onChange={(event) => setSearch(event.target.value)} />
             </label>
-            <label className="library-filter">
-                <span>Filtra per jugador</span>
-                <select value={owner?.id ?? ""} onChange={(event) => setOwnerId(event.target.value)}>
-                    <option value="">Tots els jugadors</option>
-                    {sortedPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
-                </select>
-            </label>
+            <div className="library-filter library-search" onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setShowPlayers(false);
+            }}>
+                <label htmlFor="owner-filter">Filtra per jugador</label>
+                <input id="owner-filter" type="search" placeholder="Tots els jugadors"
+                    onClick={() => setShowPlayers(true)} onFocus={(event) => {
+                        event.target.select();
+                        setShowPlayers(true);
+                    }}
+                    value={owner?.name ?? ownerSearch} onChange={(event) => {
+                        setShowPlayers(true);
+                        setOwnerId("");
+                        setOwnerSearch(event.target.value);
+                    }} onKeyDown={(event) => {
+                        if (event.key === "Enter" && filtering && suggestions.length) selectOwner(suggestions[0].id);
+                        if (event.key === "Escape") selectOwner("");
+                    }} />
+                {showPlayers && <div className="library-suggestions" onMouseDown={(event) => event.preventDefault()}>
+                    <button type="button" className="control secondary" onClick={() => selectOwner("")}>Tots els jugadors</button>
+                    {suggestions.length === 0 && <span role="status">No s’ha trobat cap jugador.</span>}
+                    {suggestions.map((player) => (
+                        <button key={player.id} type="button" className="control secondary" onClick={() => selectOwner(player.id)}>{player.name}</button>
+                    ))}
+                </div>}
+            </div>
             {error && (
                 <div className="app-notice">
                     <p role="alert">{error}</p>
@@ -148,7 +207,7 @@ export function LibraryPage({ players }: { players: Player[] }) {
             )}
             {!games && !error && <p role="status">S’està carregant la ludoteca…</p>}
             {games && visibleGames.length === 0 && <p className="library-empty" role="status">
-                {query ? "No s’ha trobat cap joc." : owner ? `${owner.name} no té cap joc registrat.` : "Encara no hi ha cap joc a la ludoteca."}
+                {query || filtering ? "No s’ha trobat cap joc." : owner ? `${owner.name} no té cap joc registrat.` : "Encara no hi ha cap joc a la ludoteca."}
             </p>}
             {visibleGames.length > 0 && (
                 <ul className="library-list">
@@ -157,6 +216,7 @@ export function LibraryPage({ players }: { players: Player[] }) {
                         return (
                             <li className="library-game surface" key={game.id}
                                 data-unowned={game.ownerIds.length === 0 ? true : undefined}>
+                                <LibraryCover key={game.name} game={game} />
                                 <div>
                                     <h2>{game.name}</h2>
                                     <p>{owners.map((player) => player.name).join(" · ") || "Cap propietari assignat"}</p>

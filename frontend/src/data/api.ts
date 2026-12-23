@@ -65,6 +65,13 @@ export function getTrash(signal: AbortSignal) {
     return request<TrashedMatch[]>("/trash", { signal });
 }
 
+export function purgeMatch(match: TrashedMatch) {
+    return request<void>(`/trash/${match.gameId}/${match.id}`, {
+        method: "DELETE",
+        headers: { "If-Match": `"${match.revision}"` },
+    });
+}
+
 export function restoreMatch(match: TrashedMatch) {
     return request<SavedMatch>(`/games/${match.gameId}/matches/${match.id}/restore`, {
         method: "POST",
@@ -83,6 +90,10 @@ export async function savePlayer(profile: PlayerUpdate, revision?: number) {
         headers: revision ? { "If-Match": `"${revision}"` } : {},
     });
     return withAvatarOrigin(saved);
+}
+
+export function libraryCoverUrl(game: LibraryGame) {
+    return `${baseUrl}/api/library/${game.id}/cover?v=${game.revision}`;
 }
 
 export function getLibrary(signal?: AbortSignal) {

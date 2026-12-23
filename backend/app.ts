@@ -219,6 +219,24 @@ app.get("/api/trash", async (_request, response) => {
     response.json(rows);
 });
 
+app.delete("/api/trash/:gameId/:id", async (request, response) => {
+    const revision = getRevision(request.get("If-Match"));
+    const { gameId, id } = request.params;
+    if (!revision || !isGameId(gameId) || !isId(id)) {
+        response.status(400).json({ error: "La partida no és vàlida." });
+        return;
+    }
+    const { rowCount } = await database().query(
+        "DELETE FROM matches WHERE game_id = $1 AND id = $2 AND revision = $3 AND deleted_at IS NOT NULL",
+        [gameId, id, revision],
+    );
+    if (!rowCount) {
+        response.status(409).json({ error: "La partida ha canviat o ja no és a la paperera. Actualitza la paperera." });
+        return;
+    }
+    response.sendStatus(204);
+});
+
 app.delete(matchPath, async (request, response) => {
     const revision = getRevision(request.get("If-Match"));
     if (!revision || !isGameId(request.params.gameId) || !isId(request.params.id)) {

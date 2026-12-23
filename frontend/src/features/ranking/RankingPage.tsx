@@ -1,13 +1,21 @@
+import { useState } from "react";
+import type { SavedMatch } from "../../../../backend/domain/contracts.ts";
+import type { Game } from "../../data/games";
+import { getGlobalRanking } from "./model";
 import type { Player } from "../../types/player";
 import "./RankingPage.css";
 
 type RankingPageProps = {
     players: Player[];
-    wins: Record<string, number>;
+    games: Game[];
+    matches: SavedMatch[];
     onViewPhoto: (player: Player) => void;
 };
 
-export function RankingPage({ players, wins, onViewPhoto }: RankingPageProps) {
+export function RankingPage({ players: allPlayers, games, matches, onViewPhoto }: RankingPageProps) {
+    const [gameId, setGameId] = useState("");
+    const { rankedPlayers: players, wins } = getGlobalRanking(allPlayers, games,
+        gameId ? matches.filter((match) => match.gameId === gameId) : matches);
     const first = players[0];
     const high = first ? wins[first.id] : 0;
     const number = new Intl.NumberFormat("ca");
@@ -17,6 +25,10 @@ export function RankingPage({ players, wins, onViewPhoto }: RankingPageProps) {
             <header className="ranking-heading">
                 <h1 id="ranking-title">Rànquing</h1>
                 <p>Victòries en partides acabades</p>
+                <select aria-label="Rànquing per joc" value={gameId} onChange={(event) => setGameId(event.target.value)}>
+                    <option value="">General · Tots els jocs</option>
+                    {games.map((game) => <option key={game.id} value={game.id}>{game.name}</option>)}
+                </select>
             </header>
             {high === 0 && <p className="ranking-empty">Encara no s’ha acabat cap partida.</p>}
             {players.length > 0 && (

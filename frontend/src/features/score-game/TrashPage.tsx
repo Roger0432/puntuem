@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { TrashedMatch } from "../../../../backend/domain/contracts.ts";
-import { getTrash } from "../../data/api";
+import { getTrash, purgeMatch } from "../../data/api";
 import type { Game } from "../../data/games";
 import type { Player } from "../../types/player";
 import { formatMatchDate } from "./model";
@@ -10,7 +10,8 @@ export function TrashPage({ games, players, onRestore }: {
     games: Game[]; players: Player[]; onRestore: (match: TrashedMatch) => Promise<void>;
 }) {
     const [matches, setMatches] = useState<TrashedMatch[] | null>(null);
-    const [restoring, setRestoring] = useState<TrashedMatch | null>(null);
+    const [pending, setPending] = useState<{ match: TrashedMatch; purge: boolean } | null>(null);
+    const [purged, setPurged] = useState(false);
     const [restored, setRestored] = useState<TrashedMatch | null>(null);
     const [error, setError] = useState("");
     const [reload, setReload] = useState(0);
@@ -25,18 +26,25 @@ export function TrashPage({ games, players, onRestore }: {
         return () => controller.abort();
     }, [reload]);
 
-    async function restore(match: TrashedMatch) {
+    async function changeMatch(match: TrashedMatch, purge: boolean) {
+        if (purge) {
+            const name = games.find((game) => game.id === match.gameId)?.name;
+            if (!window.confirm(`Vols eliminar definitivament la partida de ${name} del ${formatMatchDate(match.createdAt)}? No la podràs recuperar.`)) return;
+        }
+        setPurged(false);
         setError("");
         setRestored(null);
-        setRestoring(match);
+        setPending({ match, purge });
         try {
-            await onRestore(match);
+            if (purge) await purgeMatch(match);
+            else await onRestore(match);
             setMatches((list) => list?.filter((item) => item !== match) ?? []);
-            setRestored(match);
+            if (purge) setPurged(true);
+            else setRestored(match);
         } catch (error) {
             setError((error as Error).message);
         } finally {
-            setRestoring(null);
+            setPending(null);
         }
     }
 
@@ -51,6 +59,7 @@ export function TrashPage({ games, players, onRestore }: {
                     setReload((count) => count + 1);
                 }}>Actualitza la paperera</button>
             </div>}
+            {purged && <p className="trash-success" role="status">Partida eliminada definitivament.</p>}
             {restored && <p className="trash-success" role="status">
                 Partida recuperada. <a href={`#${restored.gameId}`}>Ves a {games.find((game) => game.id === restored.gameId)?.name} →</a>
             </p>}
@@ -67,9 +76,18 @@ export function TrashPage({ games, players, onRestore }: {
                                 <p>{match.playerIds.map((id) => players.find((player) => player.id === id)?.name).filter(Boolean).join(" · ")}</p>
                                 <small>Eliminada el {formatMatchDate(match.deletedAt)}</small>
                             </div>
-                            <button type="button" className="control secondary" disabled={!!restoring}
-                                aria-label={`Recupera la partida de ${game?.name} del ${formatMatchDate(match.createdAt)}`}
-                                onClick={() => void restore(match)}>{restoring === match ? "Recuperant…" : "Recupera"}</button>
+                            <div className="trash-actions">
+                                <button type="button" className="control secondary" disabled={!!pending}
+                                    aria-label={`Recupera la partida de ${game?.name} del ${formatMatchDate(match.createdAt)}`}
+                                    onClick={() => void changeMatch(match, false)}>
+                                    {pending?.match === match && !pending.purge ? "Recuperant…" : "Recupera"}
+                                </button>
+                                <button type="button" className="control danger" disabled={!!pending}
+                                    aria-label={`Elimina definitivament la partida de ${game?.name} del ${formatMatchDate(match.createdAt)}`}
+                                    onClick={() => void changeMatch(match, true)}>
+                                    {pending?.match === match && pending.purge ? "Eliminant…" : "Elimina definitivament"}
+                                </button>
+                            </div>
                         </li>
                     );
                 })}

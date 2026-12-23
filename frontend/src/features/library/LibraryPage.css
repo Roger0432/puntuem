@@ -5,9 +5,11 @@
 .library-search input { width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid var(--control-line); border-radius: 9px; color: var(--ink); background: var(--field); font: inherit; }
 .library-search input::placeholder { color: var(--muted); }
 .library-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; margin-bottom: 12px; color: var(--muted); font-size: .87rem; }
-.library-filter select { flex: 1 1 150px; min-width: 0; max-width: 270px; min-height: 44px; padding: 6px 9px; border: 1px solid var(--control-line); border-radius: 9px; color: var(--ink); background: var(--field); font: inherit; }
+.library-filter input { flex: 1 1 180px; min-width: 0; }
+.library-suggestions { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; max-height: 160px; overflow-y: auto; }
+.library-cover { display: grid; place-items: center; width: 60px; height: 60px; object-fit: contain; border-radius: 7px; background: var(--soft); font-weight: bold; }
 .library-list { display: grid; gap: 7px; padding: 0; margin: 0; list-style: none; }
-.library-game { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 10px 9px 13px; }
+.library-game { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 10px 9px 13px; }
 .library-game h2 { margin: 0; font-size: 1.07rem; overflow-wrap: anywhere; }
 .library-game p { margin: 3px 0 0; color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
 .library-game[data-unowned], .library-game[data-unowned] .icon-edit { background: var(--page); color: var(--muted); }
@@ -24,6 +26,6 @@
 .library-people-list { max-height: 40dvh; overflow-y: auto; }
 .library-people label { display: flex; min-height: 44px; align-items: center; gap: 8px; padding: 4px 6px; overflow-wrap: anywhere; cursor: pointer; }
 .library-people label:has(input:checked) { color: var(--green); font-weight: 650; }
-.library-people input { flex: 0 0 auto; margin: 1px; width: 16px; height: 16px; }
+.library-people input[type="checkbox"] { flex: 0 0 auto; margin: 1px; width: 16px; height: 16px; }
 .library-editor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .library-editor-actions .danger { margin-right: auto; }

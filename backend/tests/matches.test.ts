@@ -65,6 +65,36 @@ test("Partides, paperera i perfils", async (t) => {
         await request(path + "/restore", "POST", 409, restored.revision);
     });
 
+    await t.test("Només es pot eliminar definitivament la revisió actual d’una partida a la paperera", async () => {
+        const purge = "/trash/bang/test-purge";
+        const original = path + "-purge";
+        await request(original, "PUT", 201, undefined, { ...match, id: "test-purge" });
+        await request(purge, "DELETE", 409, 1);
+        await request(original, "DELETE", 204, 1);
+        await request(purge, "DELETE", 400);
+        await request(purge, "DELETE", 409, 1);
+        await request(purge, "DELETE", 204, 2);
+        assert.deepEqual(await request("/trash"), []);
+        await request(original + "/restore", "POST", 409, 2);
+        assert.equal((await request<AppData>("/data")).matches.length, 1);
+    });
+
+    await t.test("La portada d’un joc nou ignora les expansions i accepta accents", async (t) => {
+        await request("/library", "POST", 201, undefined, { id: "cover-test", name: "Catán", ownerIds: [] });
+        const localFetch = globalThis.fetch;
+        t.mock.method(globalThis, "fetch", async (input: URL | string, options?: RequestInit) => {
+            if (input instanceof URL && input.hostname === "juegosdelamesaredonda.com") {
+                assert.equal(input.searchParams.get("s"), "Catán");
+                return new Response('<img src="/1-home_default/catan-expansion.jpg"><img src="/2-home_default/los-colonos-de-catan-edicion-2015.jpg">');
+            }
+            return localFetch(input, options);
+        });
+        const result = await fetch(url + "/library/cover-test/cover", { redirect: "manual" });
+        assert.equal(result.status, 302);
+        assert.equal(result.headers.get("location"), "https://juegosdelamesaredonda.com/2-home_default/los-colonos-de-catan-edicion-2015.jpg");
+        await request("/library/cover-test", "DELETE", 204, 1);
+    });
+
     await t.test("Eliminar un perfil no trenca les partides i impedeix noves assignacions", async () => {
         const game = { id: "game1", name: "Joc", ownerIds: playerIds };
         await request("/library", "POST", 201, undefined, game);

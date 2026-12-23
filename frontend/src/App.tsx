@@ -8,7 +8,6 @@ import { GamesPage } from "./features/games/GamesPage";
 import { LibraryPage } from "./features/library/LibraryPage";
 import { PlayersPage } from "./features/players/PlayersPage";
 import { RankingPage } from "./features/ranking/RankingPage";
-import { getGlobalRanking } from "./features/ranking/model";
 import { ScoreGamePage } from "./features/score-game/ScoreGamePage";
 import { NewMatchPage } from "./features/score-game/NewMatchPage";
 import { TrashPage } from "./features/score-game/TrashPage";
@@ -51,7 +50,6 @@ function App() {
     const matches = data?.matches ?? [];
     const inMatch = !!game && matches.some((item) => item.gameId === game.id && item.id === activeMatchId);
     const players = data?.players ?? [];
-    const ranking = page === "ranking" && data ? getGlobalRanking(players, games, matches) : null;
 
     useEffect(() => {
         function updatePage() {
@@ -104,7 +102,7 @@ function App() {
                         onDelete={store.deletePlayer} />
                 )}
                 {page === "library" && data && <LibraryPage players={players} />}
-                {ranking && <RankingPage players={ranking.rankedPlayers} wins={ranking.wins} onViewPhoto={setSelectedPlayer} />}
+                {page === "ranking" && data && <RankingPage players={players} games={games} matches={matches} onViewPhoto={setSelectedPlayer} />}
             </main>
             {selectedPlayer && <AvatarLightbox player={selectedPlayer} onClose={() => setSelectedPlayer(null)} />}
         </div>

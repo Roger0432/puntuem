@@ -108,7 +108,9 @@ export function PlayersPage({ players, onViewPhoto, onSave, onDelete }: {
     const [search, setSearch] = useState("");
     const query = searchableName(search);
     const visiblePlayers = players.filter((player) => searchableName(player.name).includes(query))
-        .sort((first, second) => first.name.localeCompare(second.name, "ca"));
+        .sort((first, second) =>
+            Number(first.avatar === "/profile-photos/default.svg") - Number(second.avatar === "/profile-photos/default.svg") ||
+            first.name.localeCompare(second.name, "ca"));
 
     return (
         <section className="players-page" id="jugadors" aria-labelledby="players-title">

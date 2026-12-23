@@ -6,7 +6,9 @@
 .trash-page small { color: var(--muted); }
 .trash-success { color: var(--green); }
 .trash-success a { font-weight: 650; text-decoration: underline; }
+.trash-actions { display: grid; gap: 6px; }
 @media (max-width: 520px) {
-    .trash-page li { grid-template-columns: minmax(0, 1fr) auto; font-size: .92rem; }
+    .trash-page li { grid-template-columns: minmax(0, 1fr); font-size: .92rem; }
+    .trash-actions { display: flex; flex-wrap: wrap; }
     .trash-page img { display: none; }
 }

@@ -417,7 +417,6 @@ export function ScoreGamePage({ game, store, activeId, onActiveChange, onViewPho
         <section className="score-game-page">
             <div className="game-topline">
                 <a className="control secondary" href="#jocs">← Jocs</a>
-                <a className="trash-link" href="#paperera">Paperera de partides</a>
             </div>
             <header className="game-heading">
                 <img src={game.cover} alt="" />

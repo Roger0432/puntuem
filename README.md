@@ -18,7 +18,7 @@ Per començar una partida, tria un joc i prem **Nova partida**. Pots cercar juga
 
 Des de les opcions de la partida o el resultat final, **Mou a la paperera** retira la partida del marcador i del rànquing. La **Paperera de partides** del menú permet recuperar-la amb totes les rondes. Les partides es conserven fins que es recuperen.
 
-L'opció **Elimina el jugador** de l'edició del perfil retira el jugador de les noves partides, del rànquing i de la ludoteca. S'elimina la foto pujada. Les partides existents conserven el nom i les puntuacions. La paperera només permet recuperar partides.
+L'opció **Elimina el jugador** de l'edició del perfil retira el jugador de les noves partides, del rànquing i de la ludoteca. S'elimina la foto pujada. Les partides existents conserven el nom i les puntuacions. Des de la paperera es poden recuperar partides o eliminar-les definitivament després de confirmar-ho.
 
 ## Desplegament
 
