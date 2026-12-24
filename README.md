@@ -4,6 +4,10 @@ Marcador en català per a Skyjo, Toma 6, Skull King, Love Letter, 7 Wonders i Ba
 
 La Ludoteca registra els jocs físics de la colla i qui en té una còpia. És una llista editable, independent del catàleg de jocs amb marcador.
 
+En afegir o reanomenar un joc, l’API busca la portada pel títol i desa la imatge a PostgreSQL. Per als títols sense enllaç conegut, consulta Juegos de la Mesa Redonda i Board Game Bliss. Només s’envia el nom del joc. Si no troba la portada, el joc es desa igualment i la cerca es torna a intentar quan es visualitza. Les portades dels jocs antics també es desen en visualitzar-les per primer cop.
+
+Abans de desplegar aquesta versió de l’API, executa `npm --prefix backend run db:setup` a l’entorn de destinació per afegir les columnes `cover_image` i `cover_type` a `library_games`.
+
 ## Desenvolupament
 
 Amb Node.js 24, executa `npm run setup` a l'arrel per instal·lar les dependències dels dos projectes. `npm run dev` engega l'API i el frontend. El terminal mostra l'adreça de Vite. Si tens una instància anterior en marxa, tanca-la abans.

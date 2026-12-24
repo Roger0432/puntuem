@@ -24,6 +24,9 @@ CREATE TABLE IF NOT EXISTS library_games (
     revision integer NOT NULL DEFAULT 1
 );
 
+ALTER TABLE library_games ADD COLUMN IF NOT EXISTS cover_image bytea;
+ALTER TABLE library_games ADD COLUMN IF NOT EXISTS cover_type text;
+
 CREATE UNIQUE INDEX IF NOT EXISTS library_game_name_idx ON library_games (lower(name));
 
 CREATE TABLE IF NOT EXISTS library_owners (

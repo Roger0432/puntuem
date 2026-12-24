@@ -79,20 +79,45 @@ test("Partides, paperera i perfils", async (t) => {
         assert.equal((await request<AppData>("/data")).matches.length, 1);
     });
 
-    await t.test("La portada d’un joc nou ignora les expansions i accepta accents", async (t) => {
-        await request("/library", "POST", 201, undefined, { id: "cover-test", name: "Catán", ownerIds: [] });
-        const localFetch = globalThis.fetch;
-        t.mock.method(globalThis, "fetch", async (input: URL | string, options?: RequestInit) => {
-            if (input instanceof URL && input.hostname === "juegosdelamesaredonda.com") {
-                assert.equal(input.searchParams.get("s"), "Catán");
-                return new Response('<img src="/1-home_default/catan-expansion.jpg"><img src="/2-home_default/los-colonos-de-catan-edicion-2015.jpg">');
-            }
-            return localFetch(input, options);
-        });
-        const result = await fetch(url + "/library/cover-test/cover", { redirect: "manual" });
-        assert.equal(result.status, 302);
-        assert.equal(result.headers.get("location"), "https://juegosdelamesaredonda.com/2-home_default/los-colonos-de-catan-edicion-2015.jpg");
-        await request("/library/cover-test", "DELETE", 204, 1);
+    const localFetch = globalThis.fetch;
+    const image = Buffer.from([255, 216, 255, 224, 255, 217]);
+    let downloads = 0;
+    t.mock.method(globalThis, "fetch", async (input: URL | string, options?: RequestInit) => {
+        if (String(input).startsWith(url + "/")) return localFetch(input, options);
+        if (input instanceof URL && input.hostname === "juegosdelamesaredonda.com" && input.searchParams.get("s") === "Catán") {
+            return new Response('<img src="/1-home_default/catan-expansion.jpg"><img src="/2-home_default/los-colonos-de-catan-edicion-2015.jpg">');
+        }
+        if (input === "https://juegosdelamesaredonda.com/2-home_default/los-colonos-de-catan-edicion-2015.jpg" ||
+            input === "https://juegosdelamesaredonda.com/73348-home_default/skull-king-pack-de-expansion.jpg") {
+            downloads++;
+            return new Response(image, { headers: { "Content-Type": "image/jpeg" } });
+        }
+        throw new Error("Catàleg no disponible");
+    });
+
+    await t.test("Desa la imatge en crear el joc, la conserva en canviar propietaris i la retira en canviar de títol", async () => {
+        const game = { id: "cover-test", name: "Catán", ownerIds: [] };
+        await request("/library", "POST", 201, undefined, game);
+        assert.equal(downloads, 1);
+        await request("/library/cover-test", "PUT", 200, 1, { ...game, ownerIds: playerIds });
+        const result = await fetch(url + "/library/cover-test/cover");
+        assert.equal(result.headers.get("content-type"), "image/jpeg");
+        assert.deepEqual(Buffer.from(await result.arrayBuffer()), image);
+        assert.equal(downloads, 1);
+        await request("/library/cover-test", "PUT", 200, 2, { ...game, name: "Joc desconegut" });
+        assert.equal((await fetch(url + "/library/cover-test/cover")).status, 404);
+        await request("/library/cover-test", "DELETE", 204, 3);
+    });
+
+    await t.test("Completa la portada d’una expansió ja existent una sola vegada", async () => {
+        await db.query("INSERT INTO library_games (id, name) VALUES ('old', 'Expansió Skull King')");
+        const before = downloads;
+        for (let i = 0; i < 2; i++) {
+            const result = await fetch(url + "/library/old/cover");
+            assert.deepEqual(Buffer.from(await result.arrayBuffer()), image);
+        }
+        assert.equal(downloads, before + 1);
+        await request("/library/old", "DELETE", 204, 1);
     });
 
     await t.test("Eliminar un perfil no trenca les partides i impedeix noves assignacions", async () => {

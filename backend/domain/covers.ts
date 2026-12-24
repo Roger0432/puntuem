@@ -1,4 +1,4 @@
-import { searchableName } from "../../data/searchableName.ts";
+import { searchableName } from "./searchableName.ts";
 
 const catalog = (id: number, slug: string) =>
     `https://juegosdelamesaredonda.com/${id}-home_default/${slug}.jpg`;
@@ -24,6 +24,7 @@ const covers = new Map([
     ["rummikub", catalog(71022, "rummikub-original")],
     ["saboteur", catalog(73099, "saboteur")],
     ["skull king", catalog(61707, "skull-king-nueva-edicion")],
+    ["expansio skull king", catalog(73348, "skull-king-pack-de-expansion")],
     ["skyjo", catalog(60537, "skyjo")],
     ["sushi go", catalog(4941, "sushi-go")],
     ["the mind", catalog(27305, "the-mind-castellano")],
@@ -36,6 +37,8 @@ const aliases = new Map([
     ["bang (cartes)", "bang"],
     ["carcassone", "carcassonne"],
     ["hitser", "hitster"],
+    ["skull king expansio", "expansio skull king"],
+    ["skull king: pack de expansion", "expansio skull king"],
 ]);
 
 export function knownCover(name: string) {

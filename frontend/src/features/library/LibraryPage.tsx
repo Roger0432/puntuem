@@ -4,7 +4,7 @@ import type { Player } from "../../types/player";
 import { EditIcon } from "../../components/EditIcon";
 import { searchableName } from "../../data/searchableName";
 import { ApiError, getLibrary, libraryCoverUrl, removeLibraryGame, saveLibraryGame } from "../../data/api";
-import { knownCover } from "./covers";
+import { knownCover } from "../../../../backend/domain/covers.ts";
 import "./LibraryPage.css";
 
 function matchingPlayers(players: Player[], search: string) {
@@ -13,12 +13,13 @@ function matchingPlayers(players: Player[], search: string) {
 }
 
 function LibraryCover({ game }: { game: LibraryGame }) {
-    const [failed, setFailed] = useState(false);
-    if (failed) return <span className="library-cover" aria-hidden="true">
+    const [attempt, setAttempt] = useState(0);
+    const src = attempt === 0 ? libraryCoverUrl(game) : knownCover(game.name);
+    if (!src || attempt > 1) return <span className="library-cover" aria-hidden="true">
         {game.name.slice(0, 2).toLocaleUpperCase("ca")}
     </span>;
-    return <img className="library-cover" src={knownCover(game.name) ?? libraryCoverUrl(game)}
-        alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
+    return <img className="library-cover" src={src}
+        alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setAttempt(attempt + 1)} />;
 }
 
 type Draft = LibraryGameInput & { revision?: number };

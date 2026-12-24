@@ -1,3 +1,1 @@
-export function searchableName(value: string) {
-    return value.trim().normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("ca");
-}
+export { searchableName } from "../../../backend/domain/searchableName.ts";
