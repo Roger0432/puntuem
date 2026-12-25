@@ -41,6 +41,8 @@ function withAvatarOrigin(player: SavedPlayer) {
     return player.avatar.startsWith("/api/") ? { ...player, avatar: baseUrl + player.avatar } : player;
 }
 
+export const gameRequestFormUrl = baseUrl + "/api/game-requests";
+
 export function requestGame(name: string, game: string) {
     return request<void>("/game-requests", { method: "POST", body: JSON.stringify({ name, game }) });
 }

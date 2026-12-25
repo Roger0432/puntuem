@@ -3,11 +3,22 @@ import type { SavedMatch } from "../../../../backend/domain/contracts.ts";
 import { isMatchFinished } from "../score-game/model";
 import "./GamesPage.css";
 import { useRef, useState } from "react";
-import { requestGame } from "../../data/api";
+import { ApiError, gameRequestFormUrl, requestGame } from "../../data/api";
+
+function GameArrow() {
+    return (
+        <span className="game-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"
+                strokeLinecap="round" strokeLinejoin="round">
+                <path d="m9 5 7 7-7 7" />
+            </svg>
+        </span>
+    );
+}
 
 function RequestCard() {
     const dialog = useRef<HTMLDialogElement>(null);
-    const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
+    const [status, setStatus] = useState<"idle" | "sending" | "sent" | "manual">("idle");
     const [error, setError] = useState("");
     const sending = status === "sending";
     return <>
@@ -18,7 +29,7 @@ function RequestCard() {
         }}>
             <span className="request-plus" aria-hidden="true">+</span>
             <span className="game-info">Demana un joc</span>
-            <span className="game-arrow" aria-hidden="true">→</span>
+            <GameArrow />
         </button>
         <dialog ref={dialog} className="request-dialog" aria-labelledby="request-title"
             onCancel={event => { if (sending) event.preventDefault(); }}>
@@ -26,7 +37,8 @@ function RequestCard() {
             {status === "sent" ? <>
                 <p role="status">Sol·licitud enviada. Gràcies per la proposta!</p>
                 <button className="control primary" autoFocus onClick={() => dialog.current?.close()}>Tanca</button>
-            </> : <form onSubmit={async event => {
+            </> : <form method="post" action={gameRequestFormUrl} onSubmit={async event => {
+                if (status === "manual") return;
                 event.preventDefault();
                 if (sending) return;
                 const fields = new FormData(event.currentTarget);
@@ -36,6 +48,10 @@ function RequestCard() {
                     await requestGame(String(fields.get("name")), String(fields.get("game")));
                     setStatus("sent");
                 } catch (reason) {
+                    if (!(reason instanceof ApiError) || reason.status >= 500) {
+                        setStatus("manual");
+                        return;
+                    }
                     setError((reason as Error).message);
                     setStatus("idle");
                 }
@@ -46,11 +62,12 @@ function RequestCard() {
                 <label>El teu nom
                     <input className="control" name="name" required maxLength={50} pattern=".*\S.*" disabled={sending} />
                 </label>
-                <small>FormSubmit enviarà el teu nom i el joc al Roger per correu.</small>
+                {status === "manual" ? <small role="status">No hem rebut confirmació. Continua a FormSubmit per completar l’enviament amb les mateixes dades.</small>
+                    : <small>FormSubmit enviarà el teu nom i el joc al Roger.</small>}
                 {error && <span role="alert" className="error-message">{error}</span>}
                 <div>
                     <button className="control secondary" disabled={sending} type="button" onClick={() => dialog.current?.close()}>Cancel·la</button>
-                    <button className="control primary" disabled={sending}>{sending ? "Enviant…" : "Envia la sol·licitud"}</button>
+                    <button className="control primary" disabled={sending}>{sending ? "Enviant…" : status === "manual" ? "Continua a FormSubmit" : "Envia la sol·licitud"}</button>
                 </div>
             </form>}
         </dialog>
@@ -76,7 +93,7 @@ export function GamesPage({ games, matches }: { games: Game[]; matches: SavedMat
                                 <h2>{game.name}</h2>
                                 {open > 0 && <span className="game-progress">{open} {open === 1 ? "partida en curs" : "partides en curs"}</span>}
                             </div>
-                            <span className="game-arrow" aria-hidden="true">→</span>
+                            <GameArrow />
                         </a>
                     );
                 })}

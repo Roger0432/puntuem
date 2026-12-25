@@ -1,7 +1,7 @@
 .new-match-page { max-width: 640px; margin-inline: auto; }
 .new-match-page .game-topline { justify-content: flex-start; margin-block: 4px 10px; }
 .new-match-page .game-topline span, .setup-actions small { color: var(--muted); font-size: .86rem; }
-.new-match-page h1 { margin: 3px 0 0; font: 600 var(--section-title-size)/1.1 Georgia, serif; letter-spacing: -.035em; }
+.new-match-page h1 { margin: 3px 0 0; font: 600 var(--section-title-size)/1.1 var(--heading-font); letter-spacing: -.035em; }
 .player-filter { position: relative; display: flex; align-items: center; padding-block: 6px; }
 .new-match-page .player-filter { position: sticky; top: 0; background: var(--page); z-index: 1; }
 .player-filter svg { position: absolute; width: 20px; left: 13px; color: var(--muted); pointer-events: none; }

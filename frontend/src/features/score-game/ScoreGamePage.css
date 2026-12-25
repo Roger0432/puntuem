@@ -24,7 +24,7 @@
 
 .score-game-page h1 {
     margin: 0;
-    font: 600 var(--section-title-size)/1.1 Georgia, serif;
+    font: 600 var(--section-title-size)/1.1 var(--heading-font);
     letter-spacing: -.035em;
 }
 

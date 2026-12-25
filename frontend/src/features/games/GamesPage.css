@@ -1,5 +1,5 @@
 .games-intro { margin: 0 0 12px; }
-.games-intro h1 { margin: 0; font: 600 clamp(1.25rem, 3vw, 1.6rem)/1.15 Georgia, serif; }
+.games-intro h1 { margin: 0; font: 600 clamp(1.25rem, 3vw, 1.6rem)/1.15 var(--heading-font); }
 .games-intro p { margin: 3px 0 0; color: var(--muted); font-size: .82rem; }
 
 .games-grid {
@@ -29,7 +29,7 @@
     color: var(--ink);
     text-align: left;
     border-style: dashed;
-    font: 600 1.65rem/1.05 Georgia, serif;
+    font: 700 1.45rem/1.15 var(--heading-font);
     letter-spacing: -.04em;
 }
 .request-plus {
@@ -49,7 +49,7 @@
     border-radius: 20px;
 }
 .request-dialog::backdrop { background: rgb(0 0 0 / 45%); }
-.request-dialog h2 { margin: 0 0 18px; font: 600 1.6rem Georgia, serif; }
+.request-dialog h2 { margin: 0 0 18px; font: 600 1.6rem var(--heading-font); }
 .request-dialog form, .request-dialog label { display: grid; gap: 7px; }
 .request-dialog form { gap: 16px; }
 .request-dialog input.control { width: 100%; background: var(--field); text-align: left; font-size: 1rem; }
@@ -65,7 +65,7 @@
 }
 
 .game-info { min-width: 0; padding: 17px 58px 18px 17px; }
-.game-info h2 { margin: 0; font: 600 1.65rem/1.05 Georgia, serif; letter-spacing: -.04em; }
+.game-info h2 { margin: 0; font: 700 1.45rem/1.15 var(--heading-font); letter-spacing: -.04em; }
 
 .game-arrow {
     position: absolute;
@@ -75,10 +75,15 @@
     width: 42px;
     aspect-ratio: 1;
     place-items: center;
-    border-radius: 50%;
     background: var(--soft);
     color: var(--green);
-    font-size: 1.4rem;
+    border-radius: 14px;
+}
+
+.game-arrow svg { width: 54%; height: auto; }
+.game-card:is(:hover, :focus-visible) .game-arrow {
+    background: var(--button);
+    color: var(--on-button);
 }
 
 .game-progress {

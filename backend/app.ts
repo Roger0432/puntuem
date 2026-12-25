@@ -34,12 +34,24 @@ app.use("/api/library", libraryRouter);
 
 // Bound notifications per running instance, including concurrent submissions.
 let nextNotification = 0;
-app.post("/api/game-requests", async (request, response) => {
+const recipient = "rogercastellacot@gmail.com";
+app.post("/api/game-requests", express.urlencoded({ extended: false, limit: "4kb" }), async (request, response) => {
     const { name, game } = request.body ?? {};
     const valid = (value: unknown, limit: number) => typeof value === "string" &&
         value.trim().length > 0 && value.length <= limit && !/[\r\n]/.test(value);
-    if (!request.is("application/json") || !valid(name, 50) || !valid(game, 80)) {
+    const browserForm = request.is("application/x-www-form-urlencoded");
+    if ((!browserForm && !request.is("application/json")) || !valid(name, 50) || !valid(game, 80)) {
         response.status(400).json({ error: "Indica el teu nom i el nom del joc." });
+        return;
+    }
+    // A native POST lets FormSubmit handle activation and CAPTCHA interactively.
+    // Only forward the two fields, never provider options supplied by a client.
+    if (browserForm) {
+        if (Object.keys(request.body).length !== 2) {
+            response.sendStatus(400);
+            return;
+        }
+        response.redirect(307, "https://formsubmit.co/" + recipient);
         return;
     }
     if (Date.now() < nextNotification) {
@@ -48,21 +60,23 @@ app.post("/api/game-requests", async (request, response) => {
     }
     nextNotification = Date.now() + 15000;
     try {
-        const result = await fetch("https://formsubmit.co/ajax/rogercastellacot@gmail.com", {
+        const result = await fetch("https://formsubmit.co/ajax/" + recipient, {
             method: "POST",
             headers: { "Content-Type": "application/json", Accept: "application/json",
-                Referer: "https://puntuem.vercel.app/" },
+                Referer: "https://puntuem.vercel.app/", Origin: "https://puntuem.vercel.app",
+                "X-Requested-With": "XMLHttpRequest" },
             body: JSON.stringify({ _subject: "Puntuem · Nova sol·licitud de joc",
                 Joc: game.trim(), "Sol·licitant": name.trim() }),
             signal: AbortSignal.timeout(10000),
         });
-        const data = await result.json();
-        if (result.ok && (data.success === true || data.success === "true")) {
+        const data = await result.json().catch(() => null);
+        if (result.ok && (data?.success === true || data?.success === "true")) {
             response.sendStatus(204);
             return;
         }
-    } catch {
-        // Never expose provider responses or the recipient to the client.
+        console.warn("FormSubmit rejected request", result.status, result.headers.get("content-type"));
+    } catch (error) {
+        console.warn("FormSubmit connection failed", error instanceof Error ? error.name : "unknown");
     }
     response.status(502).json({ error: "No s’ha pogut confirmar l’enviament. Torna-ho a provar més tard." });
 });

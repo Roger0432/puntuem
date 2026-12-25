@@ -1,4 +1,5 @@
 :root {
+    --heading-font: system-ui, -apple-system, "Segoe UI", sans-serif;
     font-family: "Aptos", "Segoe UI", sans-serif;
     color: var(--ink);
     background: var(--page);
@@ -58,7 +59,7 @@ input:focus-visible {
 .section-heading h1,
 .section-heading h2 {
     margin: 0;
-    font-family: Georgia, serif;
+    font-family: var(--heading-font);
     font-size: 25px;
     font-weight: 600;
     letter-spacing: -0.55px;

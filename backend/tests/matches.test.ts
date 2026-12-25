@@ -109,6 +109,15 @@ test("Partides, paperera i perfils", async (t) => {
     });
 
     const localFetch = globalThis.fetch;
+    await t.test("El formulari conserva el POST i rebutja opcions addicionals", async () => {
+        const body = new URLSearchParams({ name: "Roger", game: "Catan" });
+        const submit = () => localFetch(url + "/game-requests", { method: "POST", redirect: "manual", body });
+        const result = await submit();
+        assert.equal(result.status, 307);
+        assert.equal(result.headers.get("location"), "https://formsubmit.co/rogercastellacot@gmail.com");
+        body.set("_cc", "ignored");
+        assert.equal((await submit()).status, 400);
+    });
     await t.test("Valida la sol·licitud i envia només el joc i el nom al destinatari fix", async context => {
         const messages: unknown[] = [];
         context.mock.method(globalThis, "fetch", async (input: string, init?: RequestInit) => {

@@ -1,5 +1,5 @@
 .trash-page { max-width: 800px; margin-inline: auto; }
-.trash-page h1 { margin: 0 0 16px; font: 600 var(--section-title-size)/1.1 Georgia, serif; letter-spacing: -.035em; }
+.trash-page h1 { margin: 0 0 16px; font: 600 var(--section-title-size)/1.1 var(--heading-font); letter-spacing: -.035em; }
 .trash-page li { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 0; }
 .trash-page img { width: 100%; aspect-ratio: 1; object-fit: contain; }
 .trash-page li p { margin: 3px 0; overflow-wrap: anywhere; }

@@ -1,6 +1,6 @@
 .players-page { max-width: 860px; margin-inline: auto; }
 .profiles-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
-.profiles-heading h1 { margin: 0; font: 600 var(--section-title-size)/1.1 Georgia, serif; letter-spacing: -.035em; }
+.profiles-heading h1 { margin: 0; font: 600 var(--section-title-size)/1.1 var(--heading-font); letter-spacing: -.035em; }
 .players-search { display: block; margin-bottom: 12px; }
 .players-search input {
     width: 100%; min-height: 44px; padding: 7px 12px; border: 1px solid var(--control-line);
@@ -21,7 +21,7 @@
 .profile-dialog { width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 0; border: 1px solid var(--frame-line); border-radius: 19px; color: var(--ink); background: var(--surface); }
 .profile-dialog::backdrop { background: #101015aa; }
 .profile-form { display: grid; gap: 15px; padding: 16px; }
-.profile-form h2 { margin: 0; font: 600 1.55rem/1.1 Georgia, serif; }
+.profile-form h2 { margin: 0; font: 600 1.55rem/1.1 var(--heading-font); }
 .profile-form p { margin: 0; }
 .profile-photo-field { display: flex; align-items: center; gap: 12px; }
 .profile-photo-field img { display: block; width: 76px; height: 76px; border-radius: 14px; object-fit: cover; background: var(--soft); }
