@@ -81,6 +81,8 @@ test("Partides, paperera i perfils", async (t) => {
 
     await t.test("La Cuenta reparteix el compte, valida el desempat i desa la victòria", async () => {
         const path = "/games/la-cuenta/matches/compte";
+        await db.query("DELETE FROM games WHERE id = 'la-cuenta'");
+        assert.ok((await request<AppData>("/data")).games.some(game => game.id === "la-cuenta"));
         const base = { ...match, id: "compte", playerIds: [...playerIds, "cabra"] };
         const split = { id: "bar1", bill: 101, scores: { bernat: null, bonet: 51, cabra: 51 } };
         const end = { id: "bar2", bill: 900, scores: { bernat: 900, bonet: null, cabra: null } };

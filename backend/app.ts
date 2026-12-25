@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import express from "express";
 import type { ErrorRequestHandler } from "express";
 import { database } from "./database.ts";
-import { gameIds } from "./domain/games.ts";
+import { gameIds, games } from "./domain/games.ts";
 import type { GameId } from "./domain/games.ts";
 import type { Player } from "./domain/player.ts";
 import { getMatchWinners, isMatchFinished } from "./domain/scoring.ts";
@@ -62,7 +62,6 @@ app.get("/api/health", async (_request, response) => {
 app.get("/api/data", async (_request, response) => {
     const { rows: [data] } = await database().query(`
         SELECT
-            (SELECT coalesce(jsonb_agg(details ORDER BY position), '[]') FROM games) AS games,
             (SELECT coalesce(jsonb_agg(p ORDER BY name), '[]')
              FROM (SELECT ${playerColumns} FROM players WHERE deleted_at IS NULL) AS p) AS players,
             (SELECT coalesce(jsonb_agg(p), '[]')
@@ -71,7 +70,7 @@ app.get("/api/data", async (_request, response) => {
             (SELECT coalesce(jsonb_agg(m ORDER BY m."createdAt" DESC), '[]')
              FROM (SELECT ${matchColumns} FROM matches WHERE deleted_at IS NULL) AS m) AS matches
     `);
-    response.json({ ...data, matches: data.matches.map(serializeMatch) });
+    response.json({ ...data, games, matches: data.matches.map(serializeMatch) });
 });
 
 app.get("/api/statistics", async (_request, response) => {
@@ -173,19 +172,22 @@ app.put(matchPath, async (request, response) => {
     }
 
     const db = database();
-    const [players, games] = await Promise.all([
-        db.query<Player>(`SELECT id, name, avatar FROM players WHERE id = ANY($1) AND
+    const game = games.find(item => item.id === gameId);
+    const players = await db.query<Player>(`SELECT id, name, avatar FROM players WHERE id = ANY($1) AND
             (deleted_at IS NULL OR EXISTS (
                 SELECT 1 FROM matches WHERE game_id = $2 AND id = $3 AND players.id = ANY(player_ids)
-            ))`, [match.playerIds, gameId, id]),
-        db.query("SELECT (details->>'scoreLimit')::integer AS score_limit FROM games WHERE id = $1", [gameId]),
-    ]);
-    if (players.rows.length !== match.playerIds.length || !games.rows.length) {
+            ))`, [match.playerIds, gameId, id]);
+    if (players.rows.length !== match.playerIds.length || !game) {
         response.status(400).json({ error: "El joc o algun jugador de la partida no existeix." });
         return;
     }
 
-    const limit = games.rows[0].score_limit;
+    // New catalog entries may not have been seeded on an existing deployment.
+    if (creating) {
+        await db.query("INSERT INTO games (id, position, details) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING",
+            [game.id, games.indexOf(game), game]);
+    }
+    const limit = game.scoreLimit;
     const finished = isMatchFinished(match, limit);
     const winnerIds = getMatchWinners(match, players.rows, limit).map((player) => player.id);
     const values = [gameId, id, match.createdAt, match.playerIds, JSON.stringify(match.rounds), finished, winnerIds];
