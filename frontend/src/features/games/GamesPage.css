@@ -23,39 +23,6 @@
 
 .game-card:hover { transform: translateY(-2px); border-color: var(--green); }
 
-.request-card {
-    padding: 0;
-    cursor: pointer;
-    color: var(--ink);
-    text-align: left;
-    border-style: dashed;
-    font: 700 1.45rem/1.15 var(--heading-font);
-    letter-spacing: -.04em;
-}
-.request-plus {
-    display: grid;
-    place-items: center;
-    background: var(--soft);
-    color: var(--green);
-    font: 300 3.5rem/1 system-ui;
-}
-.request-dialog {
-    width: min(390px, 94vw);
-    margin: auto;
-    padding: 22px;
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 20px;
-}
-.request-dialog::backdrop { background: rgb(0 0 0 / 45%); }
-.request-dialog h2 { margin: 0 0 18px; font: 600 1.6rem var(--heading-font); }
-.request-dialog form, .request-dialog label { display: grid; gap: 7px; }
-.request-dialog form { gap: 16px; }
-.request-dialog input.control { width: 100%; background: var(--field); text-align: left; font-size: 1rem; }
-.request-dialog small { color: var(--muted); }
-.request-dialog form div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-
 .game-cover {
     display: block;
     width: 100%;

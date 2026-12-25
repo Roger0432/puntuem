@@ -32,55 +32,6 @@ app.use("/api", (request, response, next) => {
 app.use(express.json({ limit: "1mb" }));
 app.use("/api/library", libraryRouter);
 
-// Bound notifications per running instance, including concurrent submissions.
-let nextNotification = 0;
-const recipient = "rogercastellacot@gmail.com";
-app.post("/api/game-requests", express.urlencoded({ extended: false, limit: "4kb" }), async (request, response) => {
-    const { name, game } = request.body ?? {};
-    const valid = (value: unknown, limit: number) => typeof value === "string" &&
-        value.trim().length > 0 && value.length <= limit && !/[\r\n]/.test(value);
-    const browserForm = request.is("application/x-www-form-urlencoded");
-    if ((!browserForm && !request.is("application/json")) || !valid(name, 50) || !valid(game, 80)) {
-        response.status(400).json({ error: "Indica el teu nom i el nom del joc." });
-        return;
-    }
-    // A native POST lets FormSubmit handle activation and CAPTCHA interactively.
-    // Only forward the two fields, never provider options supplied by a client.
-    if (browserForm) {
-        if (Object.keys(request.body).length !== 2) {
-            response.sendStatus(400);
-            return;
-        }
-        response.redirect(307, "https://formsubmit.co/" + recipient);
-        return;
-    }
-    if (Date.now() < nextNotification) {
-        response.status(429).json({ error: "Espera uns segons abans d’enviar una altra sol·licitud." });
-        return;
-    }
-    nextNotification = Date.now() + 15000;
-    try {
-        const result = await fetch("https://formsubmit.co/ajax/" + recipient, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Accept: "application/json",
-                Referer: "https://puntuem.vercel.app/", Origin: "https://puntuem.vercel.app",
-                "X-Requested-With": "XMLHttpRequest" },
-            body: JSON.stringify({ _subject: "Puntuem · Nova sol·licitud de joc",
-                Joc: game.trim(), "Sol·licitant": name.trim() }),
-            signal: AbortSignal.timeout(10000),
-        });
-        const data = await result.json().catch(() => null);
-        if (result.ok && (data?.success === true || data?.success === "true")) {
-            response.sendStatus(204);
-            return;
-        }
-        console.warn("FormSubmit rejected request", result.status, result.headers.get("content-type"));
-    } catch (error) {
-        console.warn("FormSubmit connection failed", error instanceof Error ? error.name : "unknown");
-    }
-    response.status(502).json({ error: "No s’ha pogut confirmar l’enviament. Torna-ho a provar més tard." });
-});
-
 const matchColumns = `id, game_id AS "gameId", created_at AS "createdAt",
     player_ids AS "playerIds", rounds, revision,
     CASE WHEN game_id IN ('skull-king', 'love-letter', '7-wonders', 'bang', 'la-cuenta') THEN game_id END AS "gameMode"`;

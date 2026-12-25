@@ -109,30 +109,6 @@ test("Partides, paperera i perfils", async (t) => {
     });
 
     const localFetch = globalThis.fetch;
-    await t.test("El formulari conserva el POST i rebutja opcions addicionals", async () => {
-        const body = new URLSearchParams({ name: "Roger", game: "Catan" });
-        const submit = () => localFetch(url + "/game-requests", { method: "POST", redirect: "manual", body });
-        const result = await submit();
-        assert.equal(result.status, 307);
-        assert.equal(result.headers.get("location"), "https://formsubmit.co/rogercastellacot@gmail.com");
-        body.set("_cc", "ignored");
-        assert.equal((await submit()).status, 400);
-    });
-    await t.test("Valida la sol·licitud i envia només el joc i el nom al destinatari fix", async context => {
-        const messages: unknown[] = [];
-        context.mock.method(globalThis, "fetch", async (input: string, init?: RequestInit) => {
-            if (input.startsWith(url)) return localFetch(input, init);
-            assert.equal(input, "https://formsubmit.co/ajax/rogercastellacot@gmail.com");
-            messages.push(JSON.parse(String(init?.body)));
-            return Response.json({ success: "true" });
-        });
-        const send = (name: string, status: number) => request("/game-requests", "POST", status, undefined,
-            { name, game: " Catan ", _cc: "ignored" });
-        await send(" ", 400);
-        await send(" Laia ", 204);
-        await send("Laia", 429);
-        assert.deepEqual(messages, [{ _subject: "Puntuem · Nova sol·licitud de joc", Joc: "Catan", "Sol·licitant": "Laia" }]);
-    });
     const image = Buffer.from([255, 216, 255, 224, 255, 217]);
     let downloads = 0;
     t.mock.method(globalThis, "fetch", async (input: URL | string, options?: RequestInit) => {
