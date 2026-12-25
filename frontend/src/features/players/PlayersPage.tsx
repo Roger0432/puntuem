@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { comparePlayers } from "../../../../backend/domain/player.ts";
 import type { SavedPlayer } from "../../../../backend/domain/contracts.ts";
 import type { Player, PlayerUpdate } from "../../../../backend/domain/player.ts";
 import { EditIcon } from "../../components/EditIcon";
@@ -108,9 +109,7 @@ export function PlayersPage({ players, onViewPhoto, onSave, onDelete }: {
     const [search, setSearch] = useState("");
     const query = searchableName(search);
     const visiblePlayers = players.filter((player) => searchableName(player.name).includes(query))
-        .sort((first, second) =>
-            Number(first.avatar === "/profile-photos/default.svg") - Number(second.avatar === "/profile-photos/default.svg") ||
-            first.name.localeCompare(second.name, "ca"));
+        .sort(comparePlayers);
 
     return (
         <section className="players-page" id="jugadors" aria-labelledby="players-title">

@@ -41,6 +41,10 @@ function withAvatarOrigin(player: SavedPlayer) {
     return player.avatar.startsWith("/api/") ? { ...player, avatar: baseUrl + player.avatar } : player;
 }
 
+export function requestGame(name: string, game: string) {
+    return request<void>("/game-requests", { method: "POST", body: JSON.stringify({ name, game }) });
+}
+
 export async function getData(signal?: AbortSignal) {
     const data = await request<AppData>("/data", { signal });
     return { ...data, players: data.players.map(withAvatarOrigin), formerPlayers: data.formerPlayers ?? [] };

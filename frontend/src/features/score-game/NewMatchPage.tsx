@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { comparePlayers } from "../../../../backend/domain/player.ts";
 import { getGameMode } from "../../../../backend/domain/games.ts";
 import type { Game } from "../../data/games";
 import { searchableName } from "../../data/searchableName";
@@ -14,7 +15,7 @@ export function PlayerPicker({ players, ids, onChange, maxPlayers = Infinity, di
     const [search, setSearch] = useState("");
     const query = searchableName(search);
     const visible = players.filter((player) => searchableName(player.name).includes(query))
-        .sort((a, b) => a.name.localeCompare(b.name, "ca"));
+        .sort(comparePlayers);
 
     return (
         <div className="player-picker">
