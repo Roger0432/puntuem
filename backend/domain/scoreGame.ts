@@ -1,6 +1,8 @@
 export type ScoreRound = {
     id: string;
     scores: Record<string, number | null>;
+    bill?: number;
+    tieWinner?: string;
     skullKingPhase?: "bids" | "scores" | "complete";
     bids?: Record<string, number | null>;
     bidHits?: Record<string, boolean>;
@@ -15,5 +17,5 @@ export type ScoreGameMatch = {
     createdAt: string;
     playerIds: string[];
     rounds: ScoreRound[];
-    gameMode?: "skull-king" | "love-letter" | "7-wonders" | "bang";
+    gameMode?: "skull-king" | "love-letter" | "7-wonders" | "bang" | "la-cuenta";
 };

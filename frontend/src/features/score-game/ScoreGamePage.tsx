@@ -11,6 +11,7 @@ import {
     formatMatchDate, getAwardedRoundWinner, getLoveLetterRoundWinner, getLoveLetterTarget, getMatchTotals, getMatchWinners,
     isMatchFinished, loveLetterMaxPlayers
 } from "./model";
+import { BillEditor } from "./BillEditor";
 import { MatchResult } from "./MatchResult";
 import { PlayerPicker } from "./NewMatchPage";
 import { SevenWondersEditor } from "./SevenWondersEditor";
@@ -144,11 +145,12 @@ function RoundEditor({ players, round, number, mode, bidding, onChange, onViewPh
 
 function MatchStandings({ match, players }: { match: SavedMatch; players: Player[] }) {
     const totals = getMatchTotals(match);
-    const highestWins = match.gameMode === "skull-king" || match.gameMode === "love-letter" ||
+    const cuenta = match.gameMode === "la-cuenta";
+    const highestWins = cuenta || match.gameMode === "skull-king" || match.gameMode === "love-letter" ||
         match.gameMode === "7-wonders";
     const entries = players.map((player) => ({
         player,
-        score: match.rounds.some((round) => typeof round.scores[player.id] === "number") ? totals[player.id] : null,
+        score: cuenta || match.rounds.some((round) => typeof round.scores[player.id] === "number") ? totals[player.id] : null,
     })).sort((a, b) => {
         if (a.score === null) return b.score === null ? 0 : 1;
         if (b.score === null) return -1;
@@ -170,7 +172,7 @@ function MatchStandings({ match, players }: { match: SavedMatch; players: Player
                             <span className="standing-place">{place ?? "—"}</span>
                             <strong>{player.name}</strong>
                             <span className="standing-label">{state === "leader" ? "Al davant" : state === "last" ? "Al darrere" : ""}</span>
-                            <strong>{score === null ? "—" : `${score} pts`}</strong>
+                            <strong>{score === null ? "—" : `${score} ${cuenta ? "€" : "pts"}`}</strong>
                         </li>
                     );
                 })}
@@ -193,6 +195,7 @@ function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
     const loveLetter = game.id === "love-letter";
     const sevenWonders = game.id === "7-wonders";
     const bang = game.id === "bang";
+    const cuenta = game.id === "la-cuenta";
     const usesRounds = !sevenWonders && !bang;
     const round = match.rounds.find((item) => item.id === selectedRound) ?? match.rounds.at(-1);
     const index = round ? match.rounds.indexOf(round) : -1;
@@ -353,7 +356,14 @@ function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
 
             {loveLetter && !finished && <p className="round-goal">Objectiu: {getLoveLetterTarget(match.playerIds.length)} punts.</p>}
             {bang && <h2 className="winner-picker-title">Qui ha guanyat?</h2>}
-            {!sevenWonders && round && (
+            {cuenta && round && (
+                <BillEditor key={round.id} match={match} round={round} players={participants} onSave={rounds => {
+                    update(current => ({ ...current, rounds }));
+                    setReviewing(false);
+                    selectRound(null);
+                }} />
+            )}
+            {!cuenta && !sevenWonders && round && (
                 <RoundEditor key={round.id} players={participants} round={round} number={index + 1} mode={match.gameMode}
                     bidding={bidding} onViewPhoto={onViewPhoto} onChange={changeRound} />
             )}
@@ -361,15 +371,15 @@ function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
             <details className="match-options surface">
                 <summary>Opcions de la partida</summary>
                 <div className="options-actions">
-                    <button className="control secondary" type="button" onClick={() => setRoster(roster ? null : match.playerIds)}>Edita jugadors</button>
-                    {usesRounds && round && <button className="control secondary" type="button" onClick={removeRound}>Elimina la ronda {index + 1}</button>}
+                    {(!cuenta || !match.rounds.some(item => item.bill !== undefined)) && <button className="control secondary" type="button" onClick={() => setRoster(roster ? null : match.playerIds)}>Edita jugadors</button>}
+                    {usesRounds && round && (!cuenta || (round.bill !== undefined && !match.rounds.slice(index + 1).some(item => item.bill !== undefined))) && <button className="control secondary" type="button" onClick={removeRound}>Elimina la ronda {index + 1}</button>}
                     {trashButton}
                 </div>
                 {roster && (
                     <div className="roster-form">
                         <PlayerPicker players={players} ids={roster} onChange={setRoster}
-                            maxPlayers={loveLetter ? loveLetterMaxPlayers : undefined} />
-                        <button className="control primary" type="button" disabled={roster.length < 2}
+                            maxPlayers={cuenta ? 8 : loveLetter ? loveLetterMaxPlayers : undefined} />
+                        <button className="control primary" type="button" disabled={roster.length < (cuenta ? 3 : 2)}
                             onClick={() => { update((current) => withPlayers(current, roster)); setRoster(null); }}>Desa els jugadors</button>
                     </div>
                 )}
@@ -379,7 +389,7 @@ function MatchEditor({ game, match, players, store, onBack, onViewPhoto }: {
                 <span role="status">{store.pendingMatches ? "Desant…" : store.saveError ? "Revisa els canvis"
                     : finished ? "Partida acabada" : pendingRound ? "Marca qui ha guanyat les rondes pendents." : ""}</span>
                 {bidding && <button className="control primary" type="button" onClick={() => switchPhase("scores")}>Passa a puntuacions</button>}
-                {usesRounds && !finished && !bidding && (
+                {usesRounds && (!cuenta || !round) && !finished && !bidding && (
                     <button className="control primary" type="button" onClick={advanceRound} disabled={pendingRound}>
                         {canFinishSkullKing ? "Finalitza la partida" : "Següent ronda"}
                     </button>
@@ -434,6 +444,7 @@ export function ScoreGamePage({ game, store, activeId, onActiveChange, onViewPho
                                     <button className="match-tile surface" type="button" key={match.id} onClick={() => openMatch(match.id)}>
                                         <span><strong>{formatMatchDate(match.createdAt)}</strong><small>{match.playerIds.map((id) => players.find((player) => player.id === id)?.name).filter(Boolean).join(" · ")}</small></span>
                                         <span className="tile-result">{winners.length ? winners.map((player) => player.name).join(" · ")
+                                            : game.id === "la-cuenta" ? match.rounds.filter(item => item.bill !== undefined).length + " r."
                                             : game.id === "bang" ? "Pendent"
                                             : game.id === "7-wonders"
                                                 ? `${match.playerIds.filter((id) => match.rounds[0]?.scores[id] != null).length}/${match.playerIds.length} totals`

@@ -39,7 +39,29 @@ function getLoveLetterWinner(match: ScoreGameMatch) {
     return undefined;
 }
 
+export function initialSavings(count: number) {
+    return 600 + 100 * count;
+}
+
+// A null share means the player was exempt, even when the bill was zero.
+export function billShares(ids: string[], payers: string[], amount: number): ScoreRound["scores"] {
+    const share = payers.length ? Math.ceil(Math.max(0, amount) / payers.length) : 0;
+    return Object.fromEntries(ids.map(id => [id, payers.includes(id) ? share : null]));
+}
+
+export function billLeaders(match: ScoreGameMatch) {
+    const totals = getMatchTotals(match);
+    if (!Object.values(totals).some(value => value <= 0)) return [];
+    const best = Math.max(...Object.values(totals));
+    return match.playerIds.filter(id => totals[id] === best);
+}
+
 export function getMatchTotals(match: ScoreGameMatch): Record<string, number> {
+    if (match.gameMode === "la-cuenta") {
+        return Object.fromEntries(match.playerIds.map(id => [
+            id, match.rounds.reduce((balance, round) => balance - (round.scores[id] ?? 0), initialSavings(match.playerIds.length)),
+        ]));
+    }
     return Object.fromEntries(
         match.playerIds.map((playerId) => [
             playerId,
@@ -50,6 +72,10 @@ export function getMatchTotals(match: ScoreGameMatch): Record<string, number> {
 
 export function isMatchFinished(match: ScoreGameMatch, scoreLimit = 100): boolean {
     if (match.rounds.length === 0 || match.playerIds.length === 0) return false;
+    if (match.gameMode === "la-cuenta") {
+        const leaders = billLeaders(match);
+        return leaders.length === 1 || leaders.includes(match.rounds.at(-1)?.tieWinner ?? "");
+    }
     if (match.gameMode === "love-letter") return getLoveLetterWinner(match) !== undefined;
     if (match.gameMode === "bang") return getBangWinner(match) !== undefined;
     if (match.gameMode === "7-wonders") {
@@ -88,6 +114,10 @@ export function getMatchWinners(
     if (!isMatchFinished(match, scoreLimit)) return [];
 
     const totals = getMatchTotals(match);
+    if (match.gameMode === "la-cuenta") {
+        const winner = match.rounds.at(-1)?.tieWinner ?? billLeaders(match)[0];
+        return players.filter(player => player.id === winner);
+    }
     const winningTotal = match.gameMode === "skull-king" || match.gameMode === "7-wonders"
         ? Math.max(...Object.values(totals))
         : Math.min(...Object.values(totals));

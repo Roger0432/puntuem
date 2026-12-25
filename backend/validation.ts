@@ -3,7 +3,7 @@ import type { GameId } from "./domain/games.ts";
 import type { LibraryGameInput } from "./domain/contracts.ts";
 import { maxProfilePhotoBytes, maxProfilePhotoSide } from "./domain/player.ts";
 import type { ScoreGameMatch, ScoreRound } from "./domain/scoreGame.ts";
-import { getAwardedRoundWinner, getLoveLetterRoundWinner, getLoveLetterTarget } from "./domain/scoring.ts";
+import { billLeaders, billShares, getAwardedRoundWinner, getLoveLetterRoundWinner, getLoveLetterTarget } from "./domain/scoring.ts";
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -59,6 +59,22 @@ export function parseMatch(value: unknown, gameId: GameId): ScoreGameMatch | nul
         (gameId === "skull-king" && rounds.length > 10) ||
         ((gameId === "7-wonders" || gameId === "bang") && rounds.length !== 1)) return null;
 
+    if (gameId === "la-cuenta") {
+        if (playerIds.length < 3 || playerIds.length > 8) return null;
+        const match: ScoreGameMatch = { id, createdAt, playerIds, rounds, gameMode: gameId };
+        const last = rounds.at(-1);
+        for (const round of rounds) {
+            const payers = playerIds.filter(key => round.scores[key] != null);
+            if (round !== last && round.tieWinner !== undefined) return null;
+            if (round.bill === undefined && !payers.length && round === last) continue;
+            if (round.bill === undefined || !Number.isSafeInteger(round.bill) || round.bill < 0 || !payers.length) return null;
+            const shares = billShares(playerIds, payers, round.bill);
+            if (playerIds.some(key => shares[key] !== round.scores[key])) return null;
+        }
+        if (billLeaders({ ...match, rounds: rounds.slice(0, -1) }).length) return null;
+        const leaders = billLeaders(match);
+        if (leaders.length > 1 ? !leaders.includes(last?.tieWinner ?? "") : last?.tieWinner !== undefined) return null;
+    }
     if (gameId === "love-letter" && (
         !getLoveLetterTarget(playerIds.length) ||
         rounds.some((round) => !playerIds.every((id) => round.scores[id] == null) &&

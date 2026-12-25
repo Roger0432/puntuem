@@ -79,6 +79,25 @@ test("Partides, paperera i perfils", async (t) => {
         assert.equal((await request<AppData>("/data")).matches.length, 1);
     });
 
+    await t.test("La Cuenta reparteix el compte, valida el desempat i desa la victòria", async () => {
+        const path = "/games/la-cuenta/matches/compte";
+        const base = { ...match, id: "compte", playerIds: [...playerIds, "cabra"] };
+        const split = { id: "bar1", bill: 101, scores: { bernat: null, bonet: 51, cabra: 51 } };
+        const end = { id: "bar2", bill: 900, scores: { bernat: 900, bonet: null, cabra: null } };
+        await request(path, "PUT", 400, undefined, { ...base, playerIds, rounds: [] });
+        await request(path, "PUT", 400, undefined, { ...base, rounds: [{ ...split, bill: 99 }] });
+        await request(path, "PUT", 400, undefined, { ...base, rounds: [split, end] });
+        await request(path, "PUT", 400, undefined, { ...base, rounds: [split, { ...end, tieWinner: "bernat" }] });
+        const saved = await request<SavedMatch>(path, "PUT", 201, undefined, {
+            ...base, rounds: [split, { ...end, tieWinner: "bonet" }],
+        });
+        assert.equal(saved.gameMode, "la-cuenta");
+        assert.equal((await request<PlayerStats[]>("/statistics")).find(row =>
+            row.gameId === "la-cuenta" && row.playerId === "bonet")?.wins, 1);
+        await request(path, "DELETE", 204, saved.revision);
+        await request("/trash/la-cuenta/compte", "DELETE", 204, saved.revision + 1);
+    });
+
     const localFetch = globalThis.fetch;
     const image = Buffer.from([255, 216, 255, 224, 255, 217]);
     let downloads = 0;

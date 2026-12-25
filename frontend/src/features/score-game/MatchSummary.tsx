@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Player } from "../../types/player";
 import type { ScoreGameMatch } from "../../types/scoreGame";
-import { formatMatchDate } from "./model";
+import { formatMatchDate, initialSavings } from "./model";
 import "./MatchSummary.css";
 
 const colors = [
@@ -25,12 +25,14 @@ function getAxis(minimum: number, maximum: number) {
 
 function chartData(match: ScoreGameMatch, players: Player[]) {
     let minimum = 0;
-    let maximum = 1;
+    const cuenta = match.gameMode === "la-cuenta";
+    const start = cuenta ? initialSavings(match.playerIds.length) : 0;
+    let maximum = Math.max(1, start);
     const series = players.map((player, index) => {
-        const values = [0];
-        let total = 0;
+        const values = [start];
+        let total = start;
         for (const round of match.rounds) {
-            total += round.scores[player.id] ?? 0;
+            total += (cuenta ? -1 : 1) * (round.scores[player.id] ?? 0);
             minimum = Math.min(minimum, total);
             maximum = Math.max(maximum, total);
             values.push(total);
@@ -42,6 +44,7 @@ function chartData(match: ScoreGameMatch, players: Player[]) {
 
 export function MatchSummary({ match, players }: { match: ScoreGameMatch; players: Player[] }) {
     const [selected, setSelected] = useState<string | null>(null);
+    const cuenta = match.gameMode === "la-cuenta";
     const lastRound = match.rounds.length;
     const { series, axis } = chartData(match, players);
     const x = (round: number) => plot.left + round * (plot.right - plot.left) / lastRound;
@@ -56,8 +59,8 @@ export function MatchSummary({ match, players }: { match: ScoreGameMatch; player
                 <span>{formatMatchDate(match.createdAt)}</span>
             </header>
             <figure className="match-chart">
-                <figcaption>Punts acumulats per ronda</figcaption>
-                <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Evolució dels punts acumulats dels jugadors">
+                <figcaption>{cuenta ? "Estalvis per ronda (€)" : "Punts acumulats per ronda"}</figcaption>
+                <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={cuenta ? "Evolució dels estalvis" : "Evolució dels punts acumulats dels jugadors"}>
                     {axis.ticks.map((score) => (
                         <g key={score} className={score === 0 ? "chart-zero" : undefined}>
                             <line x1={plot.left} x2={plot.right} y1={y(score)} y2={y(score)} />
@@ -78,7 +81,7 @@ export function MatchSummary({ match, players }: { match: ScoreGameMatch; player
                                 {(selected ? (active ? values.map((value, round) => ({ value, round })) : [])
                                     : [{ value: values[lastRound], round: lastRound }]).map(({ value, round }) => (
                                     <circle key={round} cx={x(round)} cy={y(value)} r={active ? 3.2 : 2.7}>
-                                        <title>{player.name} · {value} {value === 1 ? "punt" : "punts"}</title>
+                                        <title>{player.name} · {value} {cuenta ? "€" : value === 1 ? "punt" : "punts"}</title>
                                     </circle>
                                 ))}
                             </g>
@@ -96,9 +99,9 @@ export function MatchSummary({ match, players }: { match: ScoreGameMatch; player
                 </div>
             </figure>
             <details className="summary-details">
-                <summary>Veure punts per ronda</summary>
+                <summary>{cuenta ? "Veure estalvis per ronda (€)" : "Veure punts per ronda"}</summary>
                 <div className="summary-table">
-                    <table aria-label="Punts acumulats per jugador i ronda">
+                    <table aria-label={cuenta ? "Estalvis per jugador i ronda" : "Punts acumulats per jugador i ronda"}>
                         <thead><tr><th scope="col">Jugador</th>
                             {match.rounds.map((round, index) => <th scope="col" key={round.id}>R{index + 1}</th>)}
                         </tr></thead>

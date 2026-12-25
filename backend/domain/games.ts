@@ -1,4 +1,4 @@
-export const gameIds = ["skull-king", "skyjo", "toma-6", "love-letter", "7-wonders", "bang"] as const;
+export const gameIds = ["skull-king", "skyjo", "toma-6", "love-letter", "7-wonders", "bang", "la-cuenta"] as const;
 export type GameId = (typeof gameIds)[number];
 
 export type Game = {
@@ -66,9 +66,18 @@ export const games: Game[] = [
         scoreLimit: 0,
         summary: "Marca qui ha guanyat la partida.",
     },
+    {
+        id: "la-cuenta",
+        name: "La Cuenta",
+        category: "Cartes · Familiar",
+        cover: "/game-covers/la-cuenta.jpg",
+        available: true,
+        scoreLimit: 0,
+        summary: "De 3 a 8 jugadors. Resteu cada compte dels estalvis de qui paga. Quan algú es queda sense diners, guanya qui en conserva més.",
+    },
 ];
 
 export function getGameMode(gameId: GameId) {
-    if (gameId === "skull-king" || gameId === "love-letter" || gameId === "7-wonders" || gameId === "bang") return gameId;
+    if (gameId === "skull-king" || gameId === "love-letter" || gameId === "7-wonders" || gameId === "bang" || gameId === "la-cuenta") return gameId;
     return undefined;
 }

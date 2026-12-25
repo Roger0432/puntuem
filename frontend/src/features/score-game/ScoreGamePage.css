@@ -66,6 +66,16 @@
 .winner-picker-title { padding: 4px 0 8px; }
 .round-winner-button.control { padding-inline: 8px; }
 .round-winner-button.control[aria-pressed="true"] { border-color: var(--leader-line); color: var(--on-button); background: var(--button); }
+.bill-input {
+    width: 7em;
+    text-align: right;
+    padding: 9px;
+    background: var(--field);
+    border: 1px solid var(--control-line);
+    border-radius: 10px;
+    color: var(--ink);
+    font: inherit;
+}
 .round-goal { margin: 4px 0 8px; color: var(--muted); font-size: .86rem; }
 .score-player {
     display: flex; min-width: 0; min-height: 35px; align-items: center; gap: 7px;

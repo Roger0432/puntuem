@@ -5,7 +5,7 @@ import { searchableName } from "../../data/searchableName";
 import type { Player } from "../../types/player";
 import type { ScoreGameMatch } from "../../types/scoreGame";
 import { blankRound } from "./matchEditing";
-import { getLoveLetterTarget, loveLetterMaxPlayers } from "./model";
+import { initialSavings, getLoveLetterTarget, loveLetterMaxPlayers } from "./model";
 import "./NewMatchPage.css";
 
 export function PlayerPicker({ players, ids, onChange, maxPlayers = Infinity, disabled = false }: {
@@ -53,8 +53,10 @@ export function NewMatchPage({ game, players, onStart }: {
     const [error, setError] = useState("");
     const [draft, setDraft] = useState<ScoreGameMatch | null>(null);
     const loveLetter = game.id === "love-letter";
-    const maxPlayers = loveLetter ? loveLetterMaxPlayers : Infinity;
-    const canStart = ids.length >= 2 && ids.length <= maxPlayers;
+    const cuenta = game.id === "la-cuenta";
+    const minPlayers = cuenta ? 3 : 2;
+    const maxPlayers = cuenta ? 8 : loveLetter ? loveLetterMaxPlayers : Infinity;
+    const canStart = ids.length >= minPlayers && ids.length <= maxPlayers;
     const target = loveLetter ? getLoveLetterTarget(ids.length) : undefined;
     const gameMode = getGameMode(game.id);
 
@@ -93,12 +95,12 @@ export function NewMatchPage({ game, players, onStart }: {
                 setDraft(null);
                 setError("");
             }} />
-            {players.length < 2 && <a className="control secondary" href="#jugadors">Afegeix jugadors</a>}
+            {players.length < minPlayers && <a className="control secondary" href="#jugadors">Afegeix jugadors</a>}
             <footer className="setup-actions">
                 {error && <p className="error-message" role="alert">{error}</p>}
                 <div role="status">
                     <strong>{ids.length} {ids.length === 1 ? "jugador" : "jugadors"}</strong>
-                    <small>{target ? `Objectiu de ${target} punts · Màxim 6` : loveLetter ? "Entre 2 i 6 jugadors" : "Mínim 2 jugadors"}</small>
+                    <small>{cuenta ? (canStart ? initialSavings(ids.length) + " € per jugador" : "Entre 3 i 8 jugadors") : target ? `Objectiu de ${target} punts · Màxim 6` : loveLetter ? "Entre 2 i 6 jugadors" : "Mínim 2 jugadors"}</small>
                 </div>
                 <button type="button" className="control primary" disabled={starting || !canStart} onClick={() => void start()}>
                     {starting ? "Creant partida…" : "Comença la partida"}

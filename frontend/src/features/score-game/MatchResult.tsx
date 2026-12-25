@@ -27,7 +27,7 @@ export function MatchResult({ game, match, players, onReview, onViewPhoto, child
                                 <img src={player.avatar} alt="" />
                             </button>
                             <strong>{player.name}</strong>
-                            {!bang && <span>{totals[player.id]} {totals[player.id] === 1 ? "punt" : "punts"}</span>}
+                            {!bang && <span>{totals[player.id]} {game.id === "la-cuenta" ? "€" : totals[player.id] === 1 ? "punt" : "punts"}</span>}
                         </li>
                     ))}
                 </ul>
